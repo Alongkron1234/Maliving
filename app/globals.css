@@ -220,3 +220,23 @@ html:has(.lp-root dialog[open]) {
 }
 
 @keyframes lp-bot-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+
+/* === หน้า Dashboard แอดมิน — ใช้โทนเดียวกับ landing (token lp-*) === */
+.admin-shell:has(.dash-root) { background: var(--color-lp-bg); }
+.dash-root { font-family: var(--font-lp), sans-serif; color: var(--color-lp-body); font-variant-numeric: tabular-nums; }
+.dash-root ::selection { background: var(--color-lp-peach); color: var(--color-lp-ink); }
+.dash-root a:focus-visible { outline: 3px solid var(--color-lp-orange-strong); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-slip-alert { animation: lp-slip-shake 2.4s ease-in-out infinite; }
+  .lp-meter-due { animation: lp-meter-pulse 1.8s ease-in-out infinite; }
+}
+@keyframes lp-slip-shake { 0%, 70%, 100% { rotate: 0deg; } 76%, 88% { rotate: -9deg; } 82%, 94% { rotate: 9deg; } }
+@keyframes lp-meter-pulse { 50% { scale: 1.15; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-rise { animation: lp-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .lp-sign { transform-origin: 50% -8px; animation: lp-sign 3s ease-in-out infinite; }
+}
+@keyframes lp-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes lp-sign { 0%, 100% { rotate: -5deg; } 50% { rotate: 5deg; } }

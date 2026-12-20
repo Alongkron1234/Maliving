@@ -15,10 +15,12 @@ import {
   Megaphone,
   Bot,
   HelpCircle,
+  House,
   LogOut,
   Menu,
   X,
 } from 'lucide-react'
+import { notoSansThai } from '@/components/landing/font'
 
 const navItems = [
   { href: '/admin', label: 'แดชบอร์ด', icon: LayoutDashboard, exact: true },
@@ -49,18 +51,22 @@ export default function AdminSidebar() {
   // rail that flies out to full width on hover instead of taking up permanent space.
   const labelClass = 'opacity-100 lg:opacity-0 lg:group-hover/sidebar:opacity-100 transition-opacity duration-200 whitespace-nowrap'
 
+  const chrome = `${notoSansThai.variable} font-[family-name:var(--font-lp)]`
+  const itemClass = 'flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-full px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lp-orange'
+  const idleClass = 'text-lp-body hover:bg-lp-peach/60 hover:text-lp-ink'
+
   return (
     <>
       {/* Mobile top bar — hidden on lg+ where the sidebar rail is always visible */}
-      <header className="lg:hidden sticky top-0 z-20 flex items-center justify-between h-14 px-4 bg-white border-b border-[#E4E4E7] print:hidden">
+      <header className={`${chrome} lg:hidden sticky top-0 z-20 flex items-center justify-between h-14 px-4 bg-white border-b border-lp-line print:hidden`}>
         <button
           onClick={() => setIsOpen(true)}
-          className="p-2 -ml-2 text-[#3F3F46]"
+          className="p-2 -ml-2 text-lp-ink"
           aria-label="เปิดเมนู"
         >
           <Menu size={20} />
         </button>
-        <p className="text-sm font-bold text-[#C2410C]">Maliving Admin</p>
+        <p className="text-lg font-bold text-lp-orange-strong">Maliving</p>
         <div className="w-9" />
       </header>
 
@@ -76,23 +82,23 @@ export default function AdminSidebar() {
           icon rail (76px) that expands to a full flyout (256px) on hover, so it
           never pushes page content around — see lg:pl-[76px] on <main>. */}
       <aside
-        className={`group/sidebar fixed inset-y-0 left-0 z-40 bg-white border-r border-[#E4E4E7] flex flex-col shrink-0 print:hidden overflow-hidden
+        className={`${chrome} group/sidebar fixed inset-y-0 left-0 z-40 bg-white border-r border-lp-line flex flex-col shrink-0 print:hidden overflow-hidden
                     w-64 transition-transform duration-200 ease-out
                     lg:w-[76px] lg:transition-[width] lg:duration-300 lg:ease-in-out lg:hover:w-64 lg:hover:shadow-[0_16px_40px_rgba(0,0,0,0.14)]
                     ${isOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}
       >
         {/* Logo */}
-        <div className="h-16 px-5 flex items-center gap-3 border-b border-[#E4E4E7] shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF8A3D] to-[#C2410C] flex items-center justify-center shrink-0 shadow-sm">
-            <span className="text-white font-bold text-sm">M</span>
+        <div className="h-16 px-5 flex items-center gap-3 border-b border-lp-line shrink-0">
+          <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-lp-orange-strong text-white">
+            <House size={18} aria-hidden />
           </div>
           <div className={`min-w-0 ${labelClass}`}>
-            <p className="text-sm font-bold text-[#C2410C] leading-tight">Maliving Admin</p>
-            <p className="text-xs text-[#71717A] mt-0.5">Dormitory Management</p>
+            <p className="text-lg font-bold leading-tight text-lp-orange-strong">Maliving</p>
+            <p className="text-xs text-lp-body">ระบบจัดการหอพัก</p>
           </div>
           <button
             onClick={() => setIsOpen(false)}
-            className="lg:hidden ml-auto p-1 text-[#71717A] hover:text-[#3F3F46]"
+            className="lg:hidden ml-auto p-1 text-lp-body hover:text-lp-ink"
             aria-label="ปิดเมนู"
           >
             <X size={18} />
@@ -100,7 +106,7 @@ export default function AdminSidebar() {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto overflow-x-hidden">
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto overflow-x-hidden">
           {navItems.map(({ href, label, icon: Icon, exact }) => {
             const isActive = exact ? pathname === href : pathname.startsWith(href)
             return (
@@ -109,11 +115,8 @@ export default function AdminSidebar() {
                 href={href}
                 onClick={() => setIsOpen(false)}
                 title={label}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
-                  isActive
-                    ? 'bg-[#FFD9B3] text-[#C2410C]'
-                    : 'text-[#71717A] hover:bg-[#FFE8D1] hover:text-[#3F3F46] hover:translate-x-0.5'
-                }`}
+                aria-current={isActive ? 'page' : undefined}
+                className={`${itemClass} ${isActive ? 'bg-lp-peach text-lp-orange-strong' : idleClass}`}
               >
                 <Icon size={18} strokeWidth={isActive ? 2.5 : 2} className="shrink-0" />
                 <span className={labelClass}>{label}</span>
@@ -123,12 +126,12 @@ export default function AdminSidebar() {
         </nav>
 
         {/* Bottom */}
-        <div className="px-3 py-4 border-t border-[#E4E4E7] space-y-0.5 shrink-0">
+        <div className="px-3 py-4 border-t border-lp-line space-y-1 shrink-0">
           <Link
             href="/admin/help"
             onClick={() => setIsOpen(false)}
             title="Help Center"
-            className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#71717A] hover:bg-[#FFE8D1] hover:text-[#3F3F46] transition-colors"
+            className={`${itemClass} ${idleClass}`}
           >
             <HelpCircle size={18} strokeWidth={2} className="shrink-0" />
             <span className={labelClass}>Help Center</span>
@@ -136,7 +139,7 @@ export default function AdminSidebar() {
           <button
             onClick={handleLogout}
             title="ออกจากระบบ"
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#71717A] hover:bg-[#FFE8D1] hover:text-[#3F3F46] transition-colors"
+            className={`${itemClass} ${idleClass}`}
           >
             <LogOut size={18} strokeWidth={2} className="shrink-0" />
             <span className={labelClass}>ออกจากระบบ</span>
