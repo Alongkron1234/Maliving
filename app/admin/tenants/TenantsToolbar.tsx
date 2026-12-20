@@ -38,7 +38,7 @@ export default function TenantsToolbar({ tenants }: { tenants: TenantRow[] }) {
   return (
     <button
       onClick={handleExport}
-      className="inline-flex items-center justify-center gap-2 bg-white hover:bg-[#eef4ff] border border-black/5 text-[#2563eb] text-sm font-semibold px-4 py-2.5 rounded-lg shadow-[0_1px_2px_rgba(36,25,18,0.04)] transition-all whitespace-nowrap"
+      className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border border-lp-line bg-white px-5 text-sm font-semibold text-lp-ink transition-colors hover:border-lp-orange hover:bg-lp-peach/40"
     >
       <Download size={16} />
       ส่งออก CSV

@@ -26,11 +26,12 @@ export default function AnnouncementRow({
     setLoading(true)
     const supabase = createClient()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any)
+    const { error } = await (supabase as any)
       .from('announcements')
       .update({ is_pinned: !isPinned, updated_at: new Date().toISOString() })
       .eq('id', id)
     setLoading(false)
+    if (error) window.alert(`ปักหมุดไม่สำเร็จ: ${error.message}`)
     router.refresh()
   }
 
@@ -39,57 +40,55 @@ export default function AnnouncementRow({
     setLoading(true)
     const supabase = createClient()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any).from('announcements').delete().eq('id', id)
+    const { error } = await (supabase as any).from('announcements').delete().eq('id', id)
+    if (error) {
+      window.alert(`ลบไม่สำเร็จ: ${error.message}`)
+      setLoading(false)
+      return
+    }
     router.refresh()
   }
 
-  return (
-    <div
-      className={`group bg-white rounded-2xl border p-6 transition-all hover:-translate-y-0.5 ${
-        isPinned
-          ? 'border-[#FFD9B3] shadow-[0_1px_2px_rgba(36,25,18,0.04),0_8px_24px_rgba(255,106,0,0.12)]'
-          : 'border-black/5 shadow-[0_1px_2px_rgba(36,25,18,0.04),0_8px_24px_rgba(36,25,18,0.04)] hover:shadow-[0_2px_4px_rgba(36,25,18,0.06),0_12px_32px_rgba(36,25,18,0.08)]'
-      }`}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            {isPinned && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FFE8D1] text-[#C2410C]">
-                <Pin size={10} />
-                ปักหมุด
-              </span>
-            )}
-            <h2 className="text-base font-bold text-[#18181B] truncate">{title}</h2>
-          </div>
-          <p className="text-sm text-[#3F3F46] whitespace-pre-wrap">{body}</p>
-          <p className="text-xs text-[#A1A1AA] mt-3">{createdAt}</p>
-        </div>
+  const iconButton = 'grid size-10 cursor-pointer place-items-center rounded-full border bg-white transition-colors disabled:opacity-50'
 
-        <div className="flex items-center gap-1.5 shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
-          <button
-            onClick={togglePin}
-            disabled={loading}
-            title={isPinned ? 'ยกเลิกปักหมุด' : 'ปักหมุดไว้บนสุด'}
-            className="w-8 h-8 rounded-lg border border-[#E4E4E7] flex items-center justify-center hover:border-[#C2410C] hover:text-[#C2410C] hover:-translate-y-0.5 text-[#71717A] transition-all disabled:opacity-50"
-          >
-            {isPinned ? <PinOff size={13} /> : <Pin size={13} />}
-          </button>
-          <Link
-            href={`/admin/announcements/${id}/edit`}
-            className="w-8 h-8 rounded-lg border border-[#E4E4E7] flex items-center justify-center hover:border-[#C2410C] hover:text-[#C2410C] hover:-translate-y-0.5 text-[#71717A] transition-all"
-          >
-            <Pencil size={13} />
-          </Link>
-          <button
-            onClick={handleDelete}
-            disabled={loading}
-            className="w-8 h-8 rounded-lg border border-[#FEE2E2] flex items-center justify-center hover:bg-[#FEE2E2] hover:-translate-y-0.5 text-[#B91C1C] transition-all disabled:opacity-50"
-          >
-            <Trash2 size={13} />
-          </button>
-        </div>
+  return (
+    <article className={`relative flex flex-col rounded-2xl border bg-white p-5 transition-all hover:-translate-y-0.5 hover:shadow-lp ${isPinned ? 'border-[#ffcfa8]' : 'border-lp-line'}`}>
+      {isPinned && (
+        <span className="absolute -top-3 left-5 inline-flex items-center gap-1 rounded-full bg-lp-orange-strong px-3 py-1 text-xs font-semibold text-white">
+          <Pin size={11} aria-hidden /> ปักหมุด
+        </span>
+      )}
+      <h2 className="break-words text-lg font-bold text-lp-ink">{title}</h2>
+      <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-sm">{body}</p>
+      <div className="mt-4 flex items-center gap-2 border-t border-lp-line pt-3">
+        <p className="mr-auto text-xs">{createdAt}</p>
+        <button
+          onClick={togglePin}
+          disabled={loading}
+          aria-label={isPinned ? 'ยกเลิกปักหมุด' : 'ปักหมุดไว้บนสุด'}
+          title={isPinned ? 'ยกเลิกปักหมุด' : 'ปักหมุดไว้บนสุด'}
+          className={`${iconButton} border-lp-line text-lp-body hover:border-lp-orange hover:text-lp-orange-strong`}
+        >
+          {isPinned ? <PinOff size={15} /> : <Pin size={15} />}
+        </button>
+        <Link
+          href={`/admin/announcements/${id}/edit`}
+          aria-label="แก้ไขประกาศ"
+          title="แก้ไข"
+          className={`${iconButton} border-lp-line text-lp-body hover:border-lp-orange hover:text-lp-orange-strong`}
+        >
+          <Pencil size={15} />
+        </Link>
+        <button
+          onClick={handleDelete}
+          disabled={loading}
+          aria-label="ลบประกาศ"
+          title="ลบ"
+          className={`${iconButton} border-[#f0c4c4] text-[#b02222] hover:bg-[#fdecec]`}
+        >
+          <Trash2 size={15} />
+        </button>
       </div>
-    </div>
+    </article>
   )
 }

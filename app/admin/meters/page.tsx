@@ -1,15 +1,15 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import { Plus, Camera, Building2, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Plus, Camera, Zap } from 'lucide-react'
+import { notoSansThai } from '@/components/landing/font'
+import { THAI_MONTHS } from '@/lib/months'
 import type { MeterReading, OcrReading } from '@/lib/types/database'
-import MeterMonthFilter from './MeterMonthFilter'
+import MonthFilter from '@/components/admin/MonthFilter'
 import RateSettings from './RateSettings'
 import MeterTable from './MeterTable'
 
-type RoomRow = { id: string; room_number: string; floor: number | null }
+type RoomRow = { id: string; room_number: string; floor: number | null; status: string }
 type PrevRow  = { room_id: string; meter_type: string; current_reading: number; reading_month: number; reading_year: number }
-
-const MONTH_NAMES = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม']
 
 export default async function MetersPage({
   searchParams,
@@ -24,7 +24,7 @@ export default async function MetersPage({
   const supabase = await createClient()
 
   const [{ data: rawRooms }, { data: rawReadings }, { data: rawPrevAll }, { data: rawOcrBatch }] = await Promise.all([
-    supabase.from('rooms').select('id, room_number, floor').order('room_number'),
+    supabase.from('rooms').select('id, room_number, floor, status'),
     supabase
       .from('meter_readings')
       .select('*')
@@ -48,7 +48,9 @@ export default async function MetersPage({
       .maybeSingle(),
   ])
 
-  const rooms: RoomRow[]      = (rawRooms    as unknown as RoomRow[])    ?? []
+  const rooms: RoomRow[]      = ((rawRooms    as unknown as RoomRow[])    ?? [])
+    .slice()
+    .sort((a, b) => a.room_number.localeCompare(b.room_number, 'th', { numeric: true }))
   const readings: MeterReading[] = (rawReadings as unknown as MeterReading[]) ?? []
   const prevAll: PrevRow[]    = (rawPrevAll  as unknown as PrevRow[])   ?? []
 
@@ -87,53 +89,50 @@ export default async function MetersPage({
     }
   }
 
-  const withReadings    = rooms.filter(r =>  readingsByRoom[r.id]?.electric || readingsByRoom[r.id]?.water)
-  const withoutReadings = rooms.filter(r => !readingsByRoom[r.id]?.electric && !readingsByRoom[r.id]?.water)
+  // ห้องที่ต้องจด = มีผู้เช่า
+  const occupied = rooms.filter(r => r.status === 'occupied')
+  const done = occupied.filter(r => readingsByRoom[r.id]?.electric && readingsByRoom[r.id]?.water).length
+  const percent = occupied.length ? Math.round((done / occupied.length) * 100) : 0
+  const waiting = occupied.filter(r => !readingsByRoom[r.id] && ocrDraftByRoom[r.id]).length
 
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+    <div className={`dash-root ${notoSansThai.variable} mx-auto max-w-7xl p-5 sm:p-8`}>
+      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[#18181B] tracking-tight">จดมิเตอร์น้ำ-ไฟ</h1>
-          <p className="text-sm text-[#71717A] mt-1.5">
-            ข้อมูลมิเตอร์ประจำเดือน{MONTH_NAMES[month - 1]} {year}
-          </p>
+          <h1 className="text-3xl font-bold text-lp-ink">จดมิเตอร์น้ำ-ไฟ</h1>
+          <p className="mt-1 text-sm">ประจำเดือน{THAI_MONTHS[month - 1]} {year + 543}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/admin/meters/upload"
-            className="inline-flex items-center justify-center gap-2 bg-white hover:bg-[#eef4ff] border border-black/5 text-[#2563eb] text-sm font-semibold px-4 py-2.5 rounded-lg shadow-[0_1px_2px_rgba(36,25,18,0.04)] transition-all whitespace-nowrap"
-          >
-            <Camera size={15} />
+          <Link href="/admin/meters/upload" className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-lp-line bg-white px-5 text-sm font-semibold text-lp-ink transition-colors hover:border-lp-orange hover:bg-lp-peach/40">
+            <Camera size={16} />
             ถ่ายรูปมิเตอร์ (OCR)
           </Link>
-          <Link
-            href={`/admin/meters/new?month=${month}&year=${year}`}
-            className="inline-flex items-center justify-center gap-2 bg-[#FF6A00] hover:bg-[#C2410C] text-white text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm shadow-[#FF6A00]/30 transition-all hover:shadow-md hover:-translate-y-0.5 whitespace-nowrap"
-          >
-            <Plus size={15} />
+          <Link href={`/admin/meters/new?month=${month}&year=${year}`} className="group inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-lp-orange-strong px-5 text-sm font-semibold text-white transition-colors hover:bg-[#8f4009]">
+            <Plus size={16} className="transition-transform duration-300 group-hover:rotate-90" />
             กรอกเอง
           </Link>
         </div>
+      </header>
+
+      <section aria-label="ความคืบหน้าการจดมิเตอร์" className="mb-5 flex items-center gap-4 rounded-3xl border border-lp-line bg-white p-4 shadow-lp sm:p-5">
+        <div aria-hidden className="grid size-20 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(#2f8a5b ${percent}%, var(--color-lp-peach) 0)` }}>
+          <span className="grid size-14 place-items-center rounded-full bg-white text-lp-orange-strong">
+            <Zap size={24} />
+          </span>
+        </div>
+        <div>
+          <p className="text-lg font-bold text-lp-ink">จดแล้ว {done} จาก {occupied.length} ห้องที่มีผู้เช่า</p>
+          <p className="text-sm">
+            {waiting > 0 ? `มี ${waiting} ห้องที่ AI อ่านค่าแล้ว รอกดตรวจสอบและยืนยัน` : done < occupied.length ? 'กดการ์ดห้องเพื่อกรอกเลขมิเตอร์' : 'ครบแล้ว ออกบิลเดือนนี้ได้'}
+          </p>
+        </div>
+      </section>
+
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <MonthFilter path="/admin/meters" currentMonth={month} currentYear={year} />
+        <RateSettings />
       </div>
 
-      {/* Summary strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-        <SummaryPill icon={Building2} tone="info" label="ห้องทั้งหมด" value={rooms.length} />
-        <SummaryPill icon={CheckCircle2} tone="success" label="บันทึกแล้ว" value={withReadings.length} />
-        <SummaryPill icon={AlertCircle} tone={withoutReadings.length > 0 ? 'danger' : 'success'} label="ยังไม่บันทึก" value={withoutReadings.length} />
-      </div>
-
-      {/* Rate Settings */}
-      <RateSettings />
-
-      {/* Month filter */}
-      <div className="mb-6">
-        <MeterMonthFilter currentMonth={month} currentYear={year} />
-      </div>
-
-      {/* Table (client — handles row clicks) */}
       <MeterTable
         rooms={rooms}
         readingsByRoom={readingsByRoom}
@@ -142,36 +141,6 @@ export default async function MetersPage({
         month={month}
         year={year}
       />
-    </div>
-  )
-}
-
-const summaryTones = {
-  info:    'bg-[#eef4ff] text-[#2563eb]',
-  success: 'bg-[#e3f5ea] text-[#1e7e46]',
-  danger:  'bg-[#fee2e2] text-[#dc2626]',
-} as const
-
-function SummaryPill({
-  icon: Icon,
-  tone,
-  label,
-  value,
-}: {
-  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>
-  tone: keyof typeof summaryTones
-  label: string
-  value: number
-}) {
-  return (
-    <div className="flex items-center gap-3 bg-white rounded-xl p-3.5 border border-black/5 shadow-[0_1px_2px_rgba(36,25,18,0.04)]">
-      <span className={`inline-flex items-center justify-center w-9 h-9 rounded-lg shrink-0 ${summaryTones[tone]}`}>
-        <Icon size={16} strokeWidth={2.25} />
-      </span>
-      <div className="min-w-0">
-        <p className="text-lg font-bold text-[#18181B] leading-tight">{value}</p>
-        <p className="text-[11px] text-[#71717A] truncate">{label}</p>
-      </div>
     </div>
   )
 }

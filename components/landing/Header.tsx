@@ -1,9 +1,11 @@
 'use client'
 
-import { House, Menu, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { maliving } from '@/lib/maliving-config'
+import logoWord from '@/public/images/logo-word.webp'
 
 const links = [
   { href: '#home', label: 'หน้าแรก' },
@@ -40,11 +42,8 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-30 border-b border-lp-line bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
-        <a href="#home" className="flex items-center gap-2 text-2xl font-bold tracking-tight text-lp-orange-strong">
-          <span className="grid size-9 place-items-center rounded-xl bg-lp-orange-strong text-white">
-            <House size={20} aria-hidden />
-          </span>
-          {maliving.name}
+        <a href="#home" className="shrink-0">
+          <Image src={logoWord} alt={`${maliving.name} Dormitory`} className="h-8 w-auto sm:h-9" />
         </a>
 
         <nav aria-label="เมนูหลัก" className="hidden gap-5 text-sm font-medium lg:flex">

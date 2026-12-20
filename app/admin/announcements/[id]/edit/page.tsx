@@ -1,9 +1,8 @@
-import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { Page, PageHeader } from '@/components/admin/PageParts'
+import { createClient } from '@/lib/supabase/server'
 import type { Announcement } from '@/lib/types/database'
-import AnnouncementEditForm from './AnnouncementEditForm'
+import AnnouncementForm from '../../AnnouncementForm'
 
 export default async function EditAnnouncementPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -15,22 +14,9 @@ export default async function EditAnnouncementPage({ params }: { params: Promise
   if (!announcement) notFound()
 
   return (
-    <div className="p-8">
-      <div className="mb-7">
-        <Link
-          href="/admin/announcements"
-          className="inline-flex items-center gap-1.5 text-sm text-[#71717A] hover:text-[#3F3F46] transition-colors mb-4"
-        >
-          <ArrowLeft size={15} />
-          Back to Announcements
-        </Link>
-        <h1 className="text-2xl font-bold text-[#18181B]">Edit Announcement</h1>
-        <p className="text-sm text-[#71717A] mt-1">Update the title and content of this announcement.</p>
-      </div>
-
-      <div className="max-w-2xl">
-        <AnnouncementEditForm announcement={announcement} />
-      </div>
-    </div>
+    <Page width="max-w-5xl">
+      <PageHeader title="แก้ไขประกาศ" back={{ href: '/admin/announcements', label: 'กลับไปหน้าประกาศ' }} />
+      <AnnouncementForm announcement={announcement} />
+    </Page>
   )
 }

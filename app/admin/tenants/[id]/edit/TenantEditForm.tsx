@@ -4,17 +4,21 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
+import { Field, TenantPreview, actionsClass, cancelClass, errorClass, inputClass, panelClass, submitClass } from '@/components/admin/FormParts'
 
 type TenantForEdit = {
   id: string
   move_in_date: string
   profiles: { id: string; full_name: string; phone: string | null }
+  rooms: { room_number: string } | null
 }
 
 export default function TenantEditForm({ tenant }: { tenant: TenantForEdit }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [name, setName] = useState(tenant.profiles.full_name)
+  const [moveIn, setMoveIn] = useState(tenant.move_in_date)
 
   async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -75,92 +79,39 @@ export default function TenantEditForm({ tenant }: { tenant: TenantForEdit }) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <div className="bg-white rounded-2xl border border-[#E4E4E7] p-7 shadow-[0_0_15px_rgba(144,77,0,0.06)]">
-        <h2 className="text-base font-bold text-[#18181B] mb-1">ข้อมูลผู้เช่า</h2>
-        <p className="text-sm text-[#71717A] mb-7">แก้ไขข้อมูลส่วนตัวของผู้เช่าคนนี้</p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-6">
+    <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <form onSubmit={handleSubmit} className={`${panelClass} order-2 md:order-1`}>
+        <div className="grid gap-5 sm:grid-cols-2">
           <Field label="ชื่อ-นามสกุล">
-            <input
-              name="full_name"
-              type="text"
-              required
-              defaultValue={tenant.profiles.full_name}
-              className={inputClass}
-            />
+            <input name="full_name" type="text" required value={name} onChange={e => setName(e.target.value)} className={inputClass} />
           </Field>
-
           <Field label="เบอร์โทรศัพท์">
-            <input
-              name="phone"
-              type="tel"
-              defaultValue={tenant.profiles.phone ?? ''}
-              placeholder="เช่น 0812345678"
-              className={inputClass}
-            />
+            <input name="phone" type="tel" defaultValue={tenant.profiles.phone ?? ''} placeholder="เช่น 0812345678" className={inputClass} />
           </Field>
-
-          <Field label="วันที่เข้าพัก">
-            <input
-              name="move_in_date"
-              type="date"
-              required
-              defaultValue={tenant.move_in_date}
-              className={inputClass}
-            />
+          <Field label="วันที่เข้าพัก" wide>
+            <input name="move_in_date" type="date" required value={moveIn} onChange={e => setMoveIn(e.target.value)} className={inputClass} />
           </Field>
-
-          <div className="col-span-2">
+          <div className="rounded-2xl bg-lp-bg p-4 sm:col-span-2">
             <Field label="ตั้งรหัสผ่านใหม่">
-              <input
-                name="password"
-                type="text"
-                minLength={6}
-                placeholder="เว้นว่างไว้ถ้าไม่ต้องการเปลี่ยน — อย่างน้อย 6 ตัวอักษร"
-                className={inputClass}
-              />
-              <p className="text-xs text-[#71717A] mt-1.5">
-                ระบบเก็บรหัสผ่านแบบเข้ารหัสทางเดียว จึงไม่สามารถแสดงรหัสผ่านเดิมได้ — กรอกที่นี่เพื่อ<strong>ตั้งรหัสใหม่ทับ</strong>เท่านั้น
-              </p>
+              <input name="password" type="text" minLength={6} autoComplete="off" placeholder="เว้นว่างไว้ถ้าไม่เปลี่ยน (อย่างน้อย 6 ตัว)" className={inputClass} />
             </Field>
+            <p className="mt-2 text-xs">
+              ระบบเก็บรหัสผ่านแบบเข้ารหัสทางเดียว จึงแสดงรหัสเดิมไม่ได้ กรอกช่องนี้เพื่อ<strong>ตั้งรหัสใหม่ทับ</strong>เท่านั้น
+            </p>
           </div>
         </div>
 
-        {error && (
-          <p className="text-sm text-[#DC2626] bg-[#FEE2E2] px-4 py-2.5 rounded-lg mt-6">{error}</p>
-        )}
-      </div>
+        {error && <p role="alert" className={errorClass}>{error}</p>}
 
-      <div className="flex justify-end gap-3 mt-5">
-        <Link
-          href={`/admin/tenants/${tenant.id}`}
-          className="px-6 py-2.5 bg-white border border-[#E4E4E7] text-[#3F3F46] text-sm font-semibold rounded-lg hover:border-[#C2410C] hover:text-[#C2410C] transition-colors"
-        >
-          ยกเลิก
-        </Link>
-        <button
-          type="submit"
-          disabled={loading}
-          className="px-6 py-2.5 bg-[#FF6A00] hover:bg-[#C2410C] text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {loading ? 'กำลังบันทึก…' : 'บันทึกการเปลี่ยนแปลง'}
-        </button>
-      </div>
-    </form>
-  )
-}
+        <div className={actionsClass}>
+          <Link href={`/admin/tenants/${tenant.id}`} className={cancelClass}>ยกเลิก</Link>
+          <button type="submit" disabled={loading} className={submitClass}>
+            {loading ? 'กำลังบันทึก…' : 'บันทึกการเปลี่ยนแปลง'}
+          </button>
+        </div>
+      </form>
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="block text-sm font-semibold text-[#18181B] mb-2">{label}</label>
-      {children}
+      <TenantPreview name={name.trim()} room={tenant.rooms?.room_number ?? null} moveIn={moveIn} />
     </div>
   )
 }
-
-const inputClass =
-  'w-full h-[42px] px-3.5 bg-[#FFFAF7] border border-[#E4E4E7] rounded-lg text-sm text-[#18181B] ' +
-  'outline-none focus:border-[#FF6A00] focus:ring-2 focus:ring-[#FF6A00]/20 transition-all ' +
-  'placeholder:text-[#A1A1AA]'

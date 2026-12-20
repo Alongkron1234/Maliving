@@ -1,9 +1,13 @@
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { Building2, CheckCircle2, Clock, AlertCircle, type LucideIcon } from 'lucide-react'
+import { Gauge, ReceiptText, Wallet } from 'lucide-react'
+import { notoSansThai } from '@/components/landing/font'
+import MonthFilter from '@/components/admin/MonthFilter'
+import { getEffectiveBillStatus } from '@/lib/bills'
+import { THAI_MONTHS } from '@/lib/months'
 import type { Bill } from '@/lib/types/database'
-import BillMonthFilter from './BillMonthFilter'
 import GenerateBillsPanel from './GenerateBillsPanel'
-import BillsTable from './BillsTable'
+import BillsTable, { type BillRow } from './BillsTable'
 
 type RoomRow = { id: string; room_number: string; floor: number | null; rent_price: number }
 type TenantRow = { id: string; room_id: string; move_in_date: string; profiles: { full_name: string } | null }
@@ -65,83 +69,109 @@ export default async function BillsPage({
     unitsByRoom[r.room_id][r.meter_type] = r.units_used
   }
 
-  const billedCount = rooms.filter(r => billByRoom[r.id]).length
-  const readyCount = rooms.filter(r =>
-    !billByRoom[r.id] && tenantByRoom[r.id] &&
-    readingTypesByRoom[r.id]?.has('electric') && readingTypesByRoom[r.id]?.has('water')
-  ).length
-  const missingCount = rooms.filter(r =>
-    !billByRoom[r.id] && tenantByRoom[r.id] &&
-    !(readingTypesByRoom[r.id]?.has('electric') && readingTypesByRoom[r.id]?.has('water'))
-  ).length
+  const rows: BillRow[] = rooms
+    .slice()
+    .sort((a, b) => a.room_number.localeCompare(b.room_number, 'th', { numeric: true }))
+    .map(room => {
+      const bill = billByRoom[room.id]
+      const tenant = tenantByRoom[room.id]?.full_name ?? null
+      const types = readingTypesByRoom[room.id]
+      return {
+        roomId: room.id,
+        room: room.room_number,
+        floor: room.floor,
+        tenant,
+        rent: bill ? bill.rent_amount : room.rent_price,
+        units: unitsByRoom[room.id] ?? {},
+        bill: bill ? { id: bill.id, electric: bill.electric_amount, water: bill.water_amount, total: bill.total_amount, status: bill.status } : null,
+        state: bill ? getEffectiveBillStatus(bill) : !tenant ? 'vacant' : types?.has('electric') && types?.has('water') ? 'ready' : 'missing',
+      }
+    })
 
-  const MONTH_NAMES = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม']
+  const occupied = rows.filter(r => r.tenant)
+  const metered = occupied.filter(r => r.units.electric != null && r.units.water != null).length
+  const issued = rows.filter(r => r.bill)
+  const paid = issued.filter(r => r.state === 'paid')
+  const total = (list: BillRow[]) => list.reduce((sum, r) => sum + (r.bill?.total ?? 0), 0)
+  const billedAmount = total(issued)
+  const paidAmount = total(paid)
+  const overdue = rows.filter(r => r.state === 'overdue').length
+  const percent = billedAmount ? Math.round((paidAmount / billedAmount) * 100) : 0
+  const period = `${THAI_MONTHS[month - 1]} ${year + 543}`
+  const steps = [
+    { label: 'จดมิเตอร์', icon: Gauge, done: metered, of: occupied.length, href: `/admin/meters?month=${month}&year=${year}` },
+    { label: 'ออกบิล', icon: ReceiptText, done: issued.length, of: occupied.length, href: undefined },
+    { label: 'รับชำระ', icon: Wallet, done: paid.length, of: issued.length, href: '/admin/payments' },
+  ]
 
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-[#18181B] tracking-tight">บิล</h1>
-        <p className="text-sm text-[#71717A] mt-1.5">
-          บิลประจำเดือน{MONTH_NAMES[month - 1]} {year}
-        </p>
+    <div className={`dash-root ${notoSansThai.variable} mx-auto max-w-7xl p-5 sm:p-8`}>
+      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-lp-ink">บิลค่าเช่า</h1>
+          <p className="mt-1 text-sm">ประจำเดือน{period}</p>
+        </div>
+        <MonthFilter path="/admin/bills" currentMonth={month} currentYear={year} />
+      </header>
+
+      <div className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <section aria-label="สรุปยอดเดือนนี้" className="lp-rise flex flex-col gap-5 rounded-3xl border border-lp-line bg-white p-5 shadow-lp">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-sm">ยอดบิลรวมเดือนนี้</p>
+              <p className="text-4xl font-bold tabular-nums text-lp-ink">฿{billedAmount.toLocaleString('th-TH')}</p>
+            </div>
+            <div className="flex gap-3">
+              <p className="rounded-2xl bg-[#dcefe3] px-4 py-2 text-[#1f6b47]">
+                <span className="block text-xs">เก็บได้แล้ว</span>
+                <b className="text-xl tabular-nums">฿{paidAmount.toLocaleString('th-TH')}</b>
+              </p>
+              <p className={`rounded-2xl px-4 py-2 ${overdue > 0 ? 'bg-[#fdecec] text-[#b02222]' : 'bg-lp-bg'}`}>
+                <span className="block text-xs">ค้างชำระ{overdue > 0 ? ` (เกินกำหนด ${overdue})` : ''}</span>
+                <b className="text-xl tabular-nums">฿{(billedAmount - paidAmount).toLocaleString('th-TH')}</b>
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <div role="progressbar" aria-label="เก็บเงินได้" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-3 overflow-hidden rounded-full bg-lp-peach">
+              <div className="h-full rounded-full bg-[#2f8a5b] transition-[width] duration-700" style={{ width: `${percent}%` }} />
+            </div>
+            <p className="mt-1 text-right text-xs">เก็บได้ {percent}%</p>
+          </div>
+
+          <ol className="mt-auto grid grid-cols-3 gap-2">
+            {steps.map(({ label, icon: Icon, done, of, href }, i) => {
+              const complete = of > 0 && done >= of
+              const body = (
+                <>
+                  <span aria-hidden className={`grid size-10 place-items-center rounded-full ${complete ? 'bg-[#2f8a5b] text-white' : 'bg-lp-peach text-lp-orange-strong'}`}>
+                    <Icon size={18} />
+                  </span>
+                  <span className="text-sm font-semibold text-lp-ink">{i + 1}. {label}</span>
+                  <span className="text-xs tabular-nums">{done} จาก {of} ห้อง</span>
+                </>
+              )
+              const box = 'flex h-full flex-col items-center gap-1 rounded-2xl bg-lp-bg p-3 text-center'
+              return (
+                <li key={label}>
+                  {href ? <Link href={href} className={`${box} transition-colors hover:bg-lp-peach/60`}>{body}</Link> : <div className={box}>{body}</div>}
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+
+        <GenerateBillsPanel
+          month={month}
+          year={year}
+          ready={rows.filter(r => r.state === 'ready').length}
+          missing={rows.filter(r => r.state === 'missing').length}
+          unpaid={issued.length - paid.length}
+        />
       </div>
 
-      <GenerateBillsPanel month={month} year={year} />
-
-      {/* Summary strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        <SummaryPill icon={Building2} tone="info" label="ห้องทั้งหมด" value={rooms.length} />
-        <SummaryPill icon={CheckCircle2} tone="brand" label="ออกบิลแล้ว" value={billedCount} />
-        <SummaryPill icon={Clock} tone="warning" label="พร้อมออกบิล" value={readyCount} />
-        <SummaryPill icon={AlertCircle} tone={missingCount > 0 ? 'danger' : 'success'} label="ข้อมูลมิเตอร์ไม่ครบ" value={missingCount} />
-      </div>
-
-      <div className="mb-6">
-        <BillMonthFilter currentMonth={month} currentYear={year} />
-      </div>
-
-      <BillsTable
-        rooms={rooms}
-        billByRoom={billByRoom}
-        tenantByRoom={tenantByRoom}
-        readingTypesByRoom={readingTypesByRoom}
-        unitsByRoom={unitsByRoom}
-        month={month}
-        year={year}
-      />
-    </div>
-  )
-}
-
-const summaryTones = {
-  brand:   'bg-[#FFE8D1] text-[#C2410C]',
-  info:    'bg-[#EEF4FF] text-[#2563EB]',
-  success: 'bg-[#e3f5ea] text-[#1e7e46]',
-  warning: 'bg-[#FEF3C7] text-[#B45309]',
-  danger:  'bg-[#FEE2E2] text-[#B91C1C]',
-} as const
-
-function SummaryPill({
-  icon: Icon,
-  tone,
-  label,
-  value,
-}: {
-  icon: LucideIcon
-  tone: keyof typeof summaryTones
-  label: string
-  value: number
-}) {
-  return (
-    <div className="flex items-center gap-3 bg-white rounded-xl p-3.5 border border-black/5 shadow-[0_1px_2px_rgba(36,25,18,0.04)] hover:shadow-[0_4px_16px_rgba(36,25,18,0.08)] transition-shadow">
-      <span className={`inline-flex items-center justify-center w-9 h-9 rounded-lg shrink-0 ${summaryTones[tone]}`}>
-        <Icon size={16} strokeWidth={2.25} />
-      </span>
-      <div className="min-w-0">
-        <p className="text-lg font-bold text-[#18181B] leading-tight">{value}</p>
-        <p className="text-[11px] text-[#71717A] truncate">{label}</p>
-      </div>
+      <BillsTable rows={rows} month={month} year={year} period={period} />
     </div>
   )
 }
