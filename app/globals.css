@@ -157,3 +157,66 @@ html {
 .animate-float-slower {
   animation: float-slower 9s ease-in-out infinite;
 }
+
+/* === Public landing page (/) — ทุก token/class ขึ้นต้นด้วย lp- === */
+@theme {
+  --color-lp-bg: #f3f6fa;
+  --color-lp-ink: #16213a;
+  --color-lp-body: #4f5d75;
+  --color-lp-line: #e2e8f0;
+  --color-lp-orange: #e8792b;        /* ตกแต่งเท่านั้น: ตัวอักษรขาวบนสีนี้ไม่ผ่าน AA */
+  --color-lp-orange-text: #b85a12;   /* หัวข้อสีส้ม */
+  --color-lp-orange-strong: #a84e0c; /* ปุ่ม/ข้อความเล็ก */
+  --color-lp-peach: #ffe6d3;
+  --shadow-lp: 0 1px 2px rgb(22 33 58 / 0.05), 0 12px 32px rgb(22 33 58 / 0.07);
+}
+
+.lp-root {
+  font-family: var(--font-lp), sans-serif;
+  background: var(--color-lp-bg);
+  color: var(--color-lp-body);
+}
+
+.lp-root :is(a, button, input, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-lp-orange-strong);
+  outline-offset: 3px;
+}
+
+.lp-root :is(section[id], main[id]) {
+  scroll-margin-top: 5rem;
+}
+
+html:has(.lp-root dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.lp-root) {
+    scroll-behavior: smooth;
+  }
+
+  .lp-reveal {
+    transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.65, 0.2, 1);
+  }
+
+  .lp-reveal[data-hidden] {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  /* ค่า --lp-* ถูกตั้งโดย components/landing/Parallax.tsx */
+  .lp-drift {
+    transform: translate3d(
+      calc(var(--lp-px, 0) * var(--depth-x, 0px)),
+      calc(var(--lp-py, 0) * var(--depth-y, 0px) + var(--lp-scroll, 0) * var(--depth-scroll, 0px)),
+      0
+    );
+  }
+}
+
+/* มาสคอตหุ่นยนต์หน้า login — กะพริบตาเฉพาะเมื่อผู้ใช้ไม่ได้ขอลดการเคลื่อนไหว */
+@media (prefers-reduced-motion: no-preference) {
+  .lp-bot-blink { transform-origin: 100px 80px; animation: lp-bot-blink 4s infinite; }
+}
+
+@keyframes lp-bot-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }

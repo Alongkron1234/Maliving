@@ -134,9 +134,22 @@ export interface Payment {
   created_at: string
 }
 
+export interface RoomInquiry {
+  id: string
+  name: string
+  phone: string
+  preferred_floor: number
+  created_at: string
+}
+
 export interface Database {
   public: {
     Tables: {
+      room_inquiries: {
+        Row: RoomInquiry
+        Insert: Omit<RoomInquiry, 'id' | 'created_at'> & { id?: string; created_at?: string }
+        Update: Partial<Omit<RoomInquiry, 'id' | 'created_at'>>
+      }
       profiles: {
         Row: Profile
         Insert: Omit<Profile, 'created_at' | 'updated_at'> & { created_at?: string; updated_at?: string }
