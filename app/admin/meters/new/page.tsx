@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import MeterManualForm from './MeterManualForm'
+import { notoSansThai } from '@/components/landing/font'
 import type { OcrReading } from '@/lib/types/database'
 
 type RoomOption = { id: string; room_number: string; floor: number | null; rent_price: number }
@@ -26,7 +27,9 @@ export default async function NewMeterPage({
     .select('id, room_number, floor, rent_price')
     .eq('status', 'occupied')
     .order('room_number')
-  const rooms: RoomOption[] = (rawRooms as unknown as RoomOption[]) ?? []
+  const rooms: RoomOption[] = ((rawRooms as unknown as RoomOption[]) ?? [])
+    .slice()
+    .sort((x, y) => x.room_number.localeCompare(y.room_number, 'th', { numeric: true }))
 
   const prevReadings: Record<string, { electric?: number; water?: number }> = {}
   const confirmedByRoom: Record<string, { electric?: ConfirmedEntry; water?: ConfirmedEntry }> = {}
@@ -108,22 +111,23 @@ export default async function NewMeterPage({
   }
 
   return (
-    <div className="p-6 sm:p-8 max-w-5xl mx-auto">
+    <div className={`dash-root ${notoSansThai.variable} mx-auto max-w-5xl p-5 sm:p-8`}>
       <Link
         href="/admin/meters"
-        className="inline-flex items-center gap-1.5 text-sm text-[#71717A] hover:text-[#3F3F46] transition-colors mb-4"
+        className="group mb-4 inline-flex items-center gap-1.5 text-sm transition-colors hover:text-lp-orange-strong"
       >
-        <ArrowLeft size={15} />
+        <ArrowLeft size={15} className="transition-transform group-hover:-translate-x-1" />
         กลับไปหน้าจดมิเตอร์
       </Link>
 
-      <div className="mb-7">
-        <h1 className="text-2xl font-bold text-[#18181B]">กรอกเลขมิเตอร์</h1>
-        <p className="text-sm text-[#71717A] mt-1">กรอกหรือตรวจสอบเลขมิเตอร์ไฟฟ้าและน้ำของห้องนี้</p>
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold text-lp-ink">กรอกเลขมิเตอร์</h1>
+        <p className="mt-1 text-sm">กรอกหรือตรวจสอบเลขมิเตอร์ไฟฟ้าและน้ำของห้องนี้</p>
       </div>
 
       <div>
         <MeterManualForm
+          key={`${defaultMonth}-${defaultYear}`}
           rooms={rooms}
           prevReadings={prevReadings}
           confirmedByRoom={confirmedByRoom}

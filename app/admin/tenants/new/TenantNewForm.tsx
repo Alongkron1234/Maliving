@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Field, TenantPreview, actionsClass, cancelClass, errorClass, inputClass, panelClass, submitClass } from '@/components/admin/TenantFormParts'
+import { Field, TenantPreview, actionsClass, cancelClass, errorClass, inputClass, panelClass, submitClass } from '@/components/admin/FormParts'
 
 type RoomOption = {
   id: string

@@ -1,23 +1,17 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Settings2, Sparkles } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Droplet, Home, Settings2, Sparkles, Zap } from 'lucide-react'
+import { Field, actionsClass, cancelClass, errorClass, inputClass, panelClass, submitClass } from '@/components/admin/FormParts'
+import { THAI_MONTHS, yearsAround } from '@/lib/months'
+import { useRate } from '@/lib/rates'
 
 type RoomOption = { id: string; room_number: string; floor: number | null; rent_price: number }
 type ConfirmedEntry = { previous: number; current: number; input_method: 'manual' | 'ocr'; ocr_batch_id: string | null }
 type FieldOrigin = 'confirmed' | 'draft' | 'manual'
 type FieldState = { prev: string; curr: string; origin: FieldOrigin; inputMethod: 'manual' | 'ocr'; batchId: string | null }
-
-const MONTHS = [
-  { value: 1, label: 'มกราคม' }, { value: 2, label: 'กุมภาพันธ์' },
-  { value: 3, label: 'มีนาคม' }, { value: 4, label: 'เมษายน' },
-  { value: 5, label: 'พฤษภาคม' }, { value: 6, label: 'มิถุนายน' },
-  { value: 7, label: 'กรกฎาคม' }, { value: 8, label: 'สิงหาคม' },
-  { value: 9, label: 'กันยายน' }, { value: 10, label: 'ตุลาคม' },
-  { value: 11, label: 'พฤศจิกายน' }, { value: 12, label: 'ธันวาคม' },
-]
 
 function fieldFor(
   type: 'electric' | 'water',
@@ -64,14 +58,17 @@ export default function MeterManualForm({
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [savedRoom, setSavedRoom] = useState<string | null>(null)
 
   const startId = (initialRoomId && rooms.some(r => r.id === initialRoomId))
     ? initialRoomId
     : rooms[0]?.id ?? ''
 
   const [roomId, setRoomId] = useState(startId)
-  const [month, setMonth] = useState(defaultMonth)
-  const [year, setYear] = useState(defaultYear)
+  // เดือน/ปี มาจาก URL เพื่อให้ server โหลดค่าของรอบนั้นจริงๆ
+  const month = defaultMonth
+  const year = defaultYear
+  const goToPeriod = (m: number, y: number) => router.replace(`/admin/meters/new?month=${m}&year=${y}&room=${roomId}`)
 
   const initElectric = fieldFor('electric', startId, true, prevReadings, confirmedByRoom, ocrDraftByRoom, ocrBatchId)
   const initWater = fieldFor('water', startId, true, prevReadings, confirmedByRoom, ocrDraftByRoom, ocrBatchId)
@@ -79,27 +76,17 @@ export default function MeterManualForm({
   const [eField, setEField] = useState<FieldState>(initElectric)
   const [wField, setWField] = useState<FieldState>(initWater)
 
-  // Rates loaded from localStorage (set once on Meter list page) — 8/18 is the fixed default
-  const [eRate, setERate] = useState(8)
-  const [wRate, setWRate] = useState(18)
+  // อัตราตั้งที่หน้ารายการมิเตอร์
+  const eRate = parseFloat(useRate('electric')) || 8
+  const wRate = parseFloat(useRate('water')) || 18
 
-  useEffect(() => {
-    const e = parseFloat(localStorage.getItem('maliving_electric_rate') ?? '8')
-    const w = parseFloat(localStorage.getItem('maliving_water_rate') ?? '18')
-    if (e > 0) setERate(e)
-    if (w > 0) setWRate(w)
-  }, [])
-
-  // Re-derive prefill whenever room or period changes — confirmed/draft data only
-  // applies to the exact month/year it was fetched for. Adjusted during render
+  // Re-derive prefill when the room changes. Adjusted during render
   // (not an effect) per React's "adjusting state when a prop changes" pattern.
-  const periodKey = `${roomId}|${month}|${year}`
-  const [prevPeriodKey, setPrevPeriodKey] = useState(periodKey)
-  if (periodKey !== prevPeriodKey) {
-    setPrevPeriodKey(periodKey)
-    const isDefaultPeriod = month === defaultMonth && year === defaultYear
-    setEField(fieldFor('electric', roomId, isDefaultPeriod, prevReadings, confirmedByRoom, ocrDraftByRoom, ocrBatchId))
-    setWField(fieldFor('water', roomId, isDefaultPeriod, prevReadings, confirmedByRoom, ocrDraftByRoom, ocrBatchId))
+  const [prevRoomId, setPrevRoomId] = useState(roomId)
+  if (roomId !== prevRoomId) {
+    setPrevRoomId(roomId)
+    setEField(fieldFor('electric', roomId, true, prevReadings, confirmedByRoom, ocrDraftByRoom, ocrBatchId))
+    setWField(fieldFor('water', roomId, true, prevReadings, confirmedByRoom, ocrDraftByRoom, ocrBatchId))
   }
 
   // ── Derived preview values ──────────────────────────────────────────────
@@ -113,7 +100,6 @@ export default function MeterManualForm({
   const wAmount  = wUnits != null && wRate > 0 ? Math.round(wUnits * wRate) : null
   const selectedRoom = rooms.find(r => r.id === roomId)
   const rent     = selectedRoom?.rent_price ?? 0
-  const hasRates = eRate > 0 && wRate > 0
   const hasAny   = eUnits != null || wUnits != null
 
   // Only show total row when both amounts are known
@@ -121,6 +107,29 @@ export default function MeterManualForm({
   const total = (eAmount ?? 0) + (wAmount ?? 0) + rent
 
   const isEditingConfirmed = eField.origin === 'confirmed' || wField.origin === 'confirmed'
+
+  // ── เลื่อนห้อง ──────────────────────────────────────────────────────────
+  const roomIndex = rooms.findIndex(r => r.id === roomId)
+  const previousRoom = rooms[roomIndex - 1]
+  const nextRoom = rooms[roomIndex + 1]
+
+  function showRoom(id: string) {
+    setError(null)
+    setRoomId(id)
+    window.history.replaceState(null, '', `/admin/meters/new?month=${month}&year=${year}&room=${id}`)
+  }
+
+  /** เปลี่ยนห้องโดยผู้ใช้ — ถามก่อนถ้ามีเลขที่พิมพ์ไว้ยังไม่บันทึก */
+  function changeRoom(id: string) {
+    const dirty = (['electric', 'water'] as const).some(type => {
+      const base = fieldFor(type, roomId, true, prevReadings, confirmedByRoom, ocrDraftByRoom, ocrBatchId)
+      const field = type === 'electric' ? eField : wField
+      return field.curr !== base.curr || field.prev !== base.prev
+    })
+    if (dirty && savedRoom !== roomId && !window.confirm('เลขที่กรอกไว้ยังไม่ได้บันทึก เปลี่ยนห้องเลยไหม?')) return
+    setSavedRoom(null)
+    showRoom(id)
+  }
 
   // ── Submit ──────────────────────────────────────────────────────────────
   async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
@@ -140,6 +149,8 @@ export default function MeterManualForm({
       return
     }
 
+    const goNext = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'next'
+    setSavedRoom(null)
     setLoading(true)
     const res = await fetch('/api/admin/meter-reading', {
       method: 'POST',
@@ -166,278 +177,187 @@ export default function MeterManualForm({
       return
     }
 
+    if (goNext && nextRoom) {
+      // โหลดค่าที่เพิ่งบันทึกใหม่ แล้วไปห้องถัดไปโดยไม่ออกจากหน้า
+      setSavedRoom(roomId)
+      showRoom(nextRoom.id)
+      setLoading(false)
+      router.refresh()
+      return
+    }
+
     router.push(`/admin/meters?month=${month}&year=${year}`)
     router.refresh()
   }
 
   if (rooms.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-[#E4E4E7] p-12 shadow-[0_0_15px_rgba(144,77,0,0.06)] text-center">
-        <p className="text-sm text-[#71717A]">ไม่มีห้องที่มีผู้เช่า — เพิ่มผู้เช่าก่อน</p>
-        <Link href="/admin/tenants/new" className="inline-block mt-4 text-sm font-semibold text-[#FF6A00] hover:text-[#C2410C] transition-colors">
-          เพิ่มผู้เช่า →
-        </Link>
+      <div className="rounded-3xl border-2 border-dashed border-lp-orange/40 bg-white p-12 text-center">
+        <p className="text-sm">ไม่มีห้องที่มีผู้เช่า</p>
+        <Link href="/admin/tenants/new" className="mt-3 inline-block text-sm font-semibold text-lp-orange-strong underline underline-offset-4">เพิ่มผู้เช่า</Link>
       </div>
     )
   }
 
+  const sections = [
+    { title: 'ไฟฟ้า', icon: Zap, tone: 'text-lp-orange-strong', tint: 'bg-[#fff6ee]', field: eField, set: setEField, units: eUnits, amount: eAmount, rate: eRate },
+    { title: 'น้ำ', icon: Droplet, tone: 'text-[#3567a8]', tint: 'bg-[#f3f8fe]', field: wField, set: setWField, units: wUnits, amount: wAmount, rate: wRate },
+  ]
+
   return (
-    <form onSubmit={handleSubmit}>
-      {/* ─── 2-column: form left | preview right ───────────────────────── */}
-      <div className="grid grid-cols-[1fr_340px] gap-5 items-start">
-
-        {/* ── LEFT: form card + buttons ── */}
-        <div className="space-y-5">
-          <div className="bg-white rounded-2xl border border-[#E4E4E7] p-7 shadow-[0_0_15px_rgba(144,77,0,0.06)]">
-            <h2 className="text-base font-bold text-[#18181B] mb-1">รายละเอียดมิเตอร์</h2>
-            <p className="text-sm text-[#71717A] mb-5">
-              {isEditingConfirmed
-                ? 'ห้องนี้บันทึกมิเตอร์เดือนนี้ไว้แล้ว — แก้ไขแล้วกด Save Reading เพื่ออัปเดต'
-                : 'เลือกห้องแล้วกรอกเลขมิเตอร์ปัจจุบัน'}
-            </p>
-
-            {(eField.origin === 'draft' || wField.origin === 'draft') && ocrImageUrl && (
-              <div className="mb-7">
-                <p className="text-xs font-semibold text-[#71717A] uppercase tracking-wide mb-2">รูปมิเตอร์ที่ใช้อ่านค่า (Groq Vision)</p>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={ocrImageUrl}
-                  alt="รูปมิเตอร์ที่อัปโหลด"
-                  className="w-full max-w-xs rounded-xl border border-[#E4E4E7] object-cover"
-                />
-              </div>
-            )}
-
-            {/* Room + Period */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-6">
-              <Field label="ห้อง">
-                <select value={roomId} onChange={e => setRoomId(e.target.value)} className={inputClass}>
-                  {rooms.map(r => (
-                    <option key={r.id} value={r.id}>
-                      ห้อง {r.room_number}{r.floor != null ? ` (ชั้น ${r.floor})` : ''}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field label="เดือน">
-                <select value={month} onChange={e => setMonth(parseInt(e.target.value))} className={inputClass}>
-                  {MONTHS.map(m => (
-                    <option key={m.value} value={m.value}>{m.label}</option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field label="ปี">
-                <input
-                  type="number"
-                  value={year}
-                  onChange={e => setYear(parseInt(e.target.value))}
-                  min={2020}
-                  max={2099}
-                  className={inputClass}
-                />
-              </Field>
-            </div>
-
-            <hr className="my-7 border-[#F4F4F5]" />
-
-            {/* Electric */}
-            <div className="mb-6">
-              <div className="flex items-center gap-2 mb-4">
-                <span className="text-base">⚡</span>
-                <h3 className="text-sm font-bold text-[#18181B]">ไฟฟ้า (Electricity)</h3>
-                {eField.origin === 'draft' && <OcrHint />}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
-                <Field label="เลขมิเตอร์ก่อน">
-                  <input type="number" value={eField.prev} onChange={e => setEField(f => ({ ...f, prev: e.target.value }))} min={0} className={inputClass} />
-                </Field>
-                <Field label="เลขมิเตอร์หลัง">
-                  <input
-                    type="number"
-                    value={eField.curr}
-                    onChange={e => setEField(f => ({ ...f, curr: e.target.value }))}
-                    min={0}
-                    placeholder="กรอกเลขมิเตอร์ใหม่"
-                    required
-                    className={inputClass}
-                  />
-                </Field>
-              </div>
-            </div>
-
-            {/* Water */}
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <span className="text-base">💧</span>
-                <h3 className="text-sm font-bold text-[#18181B]">น้ำ (Water)</h3>
-                {wField.origin === 'draft' && <OcrHint />}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
-                <Field label="เลขมิเตอร์ก่อน">
-                  <input type="number" value={wField.prev} onChange={e => setWField(f => ({ ...f, prev: e.target.value }))} min={0} className={inputClass} />
-                </Field>
-                <Field label="เลขมิเตอร์หลัง">
-                  <input
-                    type="number"
-                    value={wField.curr}
-                    onChange={e => setWField(f => ({ ...f, curr: e.target.value }))}
-                    min={0}
-                    placeholder="กรอกเลขมิเตอร์ใหม่"
-                    required
-                    className={inputClass}
-                  />
-                </Field>
-              </div>
-            </div>
-
-            {error && (
-              <p className="text-sm text-[#DC2626] bg-[#FEE2E2] px-4 py-2.5 rounded-lg mt-6">{error}</p>
-            )}
-          </div>
-
-          {/* Buttons */}
-          <div className="flex justify-end gap-3">
-            <Link
-              href="/admin/meters"
-              className="px-6 py-2.5 bg-white border border-[#E4E4E7] text-[#3F3F46] text-sm font-semibold rounded-lg hover:border-[#C2410C] hover:text-[#C2410C] transition-colors"
-            >
-              ยกเลิก
-            </Link>
+    <form onSubmit={handleSubmit} className="grid items-start gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className={panelClass}>
+        <nav aria-label="เลื่อนห้อง" className="mb-4 flex items-center justify-between gap-2">
+          {[previousRoom, nextRoom].map((target, i) => (
             <button
-              type="submit"
-              disabled={loading}
-              className="px-6 py-2.5 bg-[#FF6A00] hover:bg-[#C2410C] text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              key={i}
+              type="button"
+              disabled={!target}
+              onClick={() => target && changeRoom(target.id)}
+              className={`flex min-h-11 cursor-pointer items-center gap-1 rounded-full border border-lp-line px-4 text-sm font-semibold text-lp-ink transition-colors hover:border-lp-orange hover:bg-lp-peach/40 disabled:invisible ${i === 1 ? 'order-3' : ''}`}
             >
-              {loading ? 'กำลังบันทึก…' : 'บันทึกมิเตอร์'}
+              {i === 0 && <ChevronLeft size={16} aria-hidden />}
+              {target ? `ห้อง ${target.room_number}` : ''}
+              {i === 1 && <ChevronRight size={16} aria-hidden />}
             </button>
-          </div>
+          ))}
+          <p className="order-2 text-center">
+            <b className="block text-lg text-lp-ink">ห้อง {selectedRoom?.room_number}</b>
+            <span className="text-xs tabular-nums">{roomIndex + 1} จาก {rooms.length}</span>
+          </p>
+        </nav>
+
+        {savedRoom && (
+          <p role="status" className="mb-4 rounded-2xl bg-[#dcefe3] px-4 py-2.5 text-sm text-[#1f6b47]">
+            บันทึกห้อง {rooms.find(r => r.id === savedRoom)?.room_number} แล้ว
+          </p>
+        )}
+
+        <p className="mb-5 text-sm">
+          {isEditingConfirmed ? 'ห้องนี้บันทึกมิเตอร์เดือนนี้ไว้แล้ว แก้ไขแล้วกดบันทึกเพื่ออัปเดต' : 'เลือกห้องแล้วกรอกเลขมิเตอร์ปัจจุบัน'}
+        </p>
+
+        {(eField.origin === 'draft' || wField.origin === 'draft') && ocrImageUrl && (
+          <figure className="mb-5 rounded-2xl bg-lp-bg p-3">
+            <figcaption className="mb-2 text-sm font-semibold text-lp-ink">รูปที่ AI ใช้อ่านค่า</figcaption>
+            <a href={ocrImageUrl} target="_blank" rel="noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={ocrImageUrl} alt="รูปมิเตอร์ที่อัปโหลด" className="max-h-72 rounded-xl object-contain" />
+            </a>
+          </figure>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="ห้อง">
+            <select value={roomId} onChange={e => changeRoom(e.target.value)} className={inputClass}>
+              {rooms.map(r => <option key={r.id} value={r.id}>ห้อง {r.room_number}</option>)}
+            </select>
+          </Field>
+          <Field label="เดือน">
+            <select value={month} onChange={e => goToPeriod(Number(e.target.value), year)} className={inputClass}>
+              {THAI_MONTHS.map((label, i) => <option key={label} value={i + 1}>{label}</option>)}
+            </select>
+          </Field>
+          <Field label="ปี">
+            <select value={year} onChange={e => goToPeriod(month, Number(e.target.value))} className={inputClass}>
+              {yearsAround(year).map(y => <option key={y} value={y}>{y + 543}</option>)}
+            </select>
+          </Field>
         </div>
 
-        {/* ── RIGHT: sticky preview ── */}
-        <div className="sticky top-6">
-          <div className="bg-white rounded-2xl border border-[#E4E4E7] p-6 shadow-[0_0_15px_rgba(144,77,0,0.06)]">
-            <h2 className="text-sm font-bold text-[#18181B] mb-0.5">สรุปก่อนบันทึก</h2>
-            <p className="text-xs text-[#71717A] mb-5">
-              ห้อง {selectedRoom?.room_number} · {MONTHS[month - 1]?.label} {year}
-            </p>
+        {sections.map(({ title, icon: Icon, tone, field, set }) => (
+          <fieldset key={title} className="mt-4 rounded-2xl bg-lp-bg p-4">
+            <legend className="sr-only">{title}</legend>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <Icon size={18} aria-hidden className={tone} />
+              <span aria-hidden className={`font-bold ${tone}`}>{title}</span>
+              {field.origin === 'draft' && <OcrHint />}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="ครั้งก่อน">
+                <input type="number" aria-label={`เลขมิเตอร์${title}ครั้งก่อน`} value={field.prev} onChange={e => set(f => ({ ...f, prev: e.target.value }))} min={0} className={inputClass} />
+              </Field>
+              <Field label="ครั้งนี้">
+                <input type="number" aria-label={`เลขมิเตอร์${title}ครั้งนี้`} value={field.curr} onChange={e => set(f => ({ ...f, curr: e.target.value }))} min={0} placeholder="เลขใหม่" required className={`${inputClass} font-bold`} />
+              </Field>
+            </div>
+          </fieldset>
+        ))}
 
-            {!hasAny ? (
-              /* Placeholder */
-              <div className="rounded-xl border border-dashed border-[#E4E4E7] px-4 py-8 text-center">
-                <p className="text-xs text-[#A1A1AA]">กรอกเลขมิเตอร์หลัง</p>
-                <p className="text-xs text-[#A1A1AA]">เพื่อดูสรุปที่นี่</p>
-              </div>
-            ) : (
-              <>
-                {/* Electric row */}
-                <div className="rounded-xl bg-[#FFFAF7] px-4 py-3.5 mb-2">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-semibold text-[#71717A]">⚡ ไฟฟ้า</span>
-                    {eUnits != null && (
-                      <span className="text-lg font-bold text-[#C2410C]">{eUnits} หน่วย</span>
-                    )}
-                  </div>
-                  {eUnits != null && (
-                    <div className="text-xs text-[#3F3F46]">
-                      {ePrevInt} → {eCurrInt}
-                    </div>
-                  )}
-                  {eAmount != null && (
-                    <div className="text-xs text-[#C2410C] mt-1 font-medium">
-                      {eUnits} × ฿{eRate} = <span className="font-bold">฿{eAmount.toLocaleString('th-TH')}</span>
-                    </div>
-                  )}
-                  {eUnits != null && eRate === 0 && (
-                    <div className="text-xs text-[#A1A1AA] mt-1">— ยังไม่ได้ตั้งค่าอัตรา</div>
-                  )}
-                </div>
+        {error && <p role="alert" className={errorClass}>{error}</p>}
 
-                {/* Water row */}
-                <div className="rounded-xl bg-[#EEF4FF] px-4 py-3.5 mb-5">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-semibold text-[#71717A]">💧 น้ำ</span>
-                    {wUnits != null && (
-                      <span className="text-lg font-bold text-[#3b82f6]">{wUnits} หน่วย</span>
-                    )}
-                  </div>
-                  {wUnits != null && (
-                    <div className="text-xs text-[#3F3F46]">
-                      {wPrevInt} → {wCurrInt}
-                    </div>
-                  )}
-                  {wAmount != null && (
-                    <div className="text-xs text-[#3b82f6] mt-1 font-medium">
-                      {wUnits} × ฿{wRate} = <span className="font-bold">฿{wAmount.toLocaleString('th-TH')}</span>
-                    </div>
-                  )}
-                  {wUnits != null && wRate === 0 && (
-                    <div className="text-xs text-[#A1A1AA] mt-1">— ยังไม่ได้ตั้งค่าอัตรา</div>
-                  )}
-                </div>
-
-                {/* Total breakdown */}
-                {showTotal ? (
-                  <div className="space-y-2 border-t border-[#F4F4F5] pt-4">
-                    <Row label={`⚡ ค่าไฟ`} value={`฿${eAmount!.toLocaleString('th-TH')}`} />
-                    <Row label={`💧 ค่าน้ำ`} value={`฿${wAmount!.toLocaleString('th-TH')}`} />
-                    <Row label="🏠 ค่าเช่า" value={`฿${rent.toLocaleString('th-TH')}`} />
-                    <div className="flex items-center justify-between pt-2 border-t border-[#E4E4E7]">
-                      <span className="text-sm font-bold text-[#18181B]">รวม (ประมาณ)</span>
-                      <span className="text-base font-bold text-[#FF6A00]">฿{total.toLocaleString('th-TH')}</span>
-                    </div>
-                    <p className="text-[10px] text-[#A1A1AA]">* ยอดจริงคำนวณตอนออกบิล</p>
-                  </div>
-                ) : (
-                  /* Rates not set yet */
-                  !hasRates && (
-                    <Link
-                      href="/admin/meters"
-                      className="flex items-center gap-1.5 text-xs text-[#71717A] hover:text-[#3F3F46] transition-colors"
-                    >
-                      <Settings2 size={12} />
-                      ตั้งค่าอัตราที่หน้า Meter Readings
-                    </Link>
-                  )
-                )}
-              </>
-            )}
-          </div>
+        <div className={`${actionsClass} flex-wrap`}>
+          <Link href={`/admin/meters?month=${month}&year=${year}`} className={cancelClass}>ยกเลิก</Link>
+          <button type="submit" disabled={loading} className={nextRoom ? `${cancelClass} cursor-pointer disabled:opacity-60` : submitClass}>
+            {loading ? 'กำลังบันทึก…' : 'บันทึกมิเตอร์'}
+          </button>
+          {nextRoom && (
+            <button type="submit" value="next" disabled={loading} className={`${submitClass} inline-flex items-center gap-1.5`}>
+              บันทึกแล้วไปห้อง {nextRoom.room_number}
+              <ChevronRight size={16} aria-hidden />
+            </button>
+          )}
         </div>
       </div>
+
+      {/* สรุปก่อนบันทึก */}
+      <aside aria-label="สรุปก่อนบันทึก" className={`${panelClass} md:sticky md:top-6`}>
+        <h2 className="font-bold text-lp-ink">สรุปก่อนบันทึก</h2>
+        <p className="mb-4 text-sm">ห้อง {selectedRoom?.room_number} · {THAI_MONTHS[month - 1]} {year + 543}</p>
+
+        {!hasAny ? (
+          <p className="rounded-2xl border border-dashed border-lp-line px-4 py-8 text-center text-sm">กรอกเลขครั้งนี้เพื่อดูสรุปที่นี่</p>
+        ) : (
+          <>
+            {sections.map(({ title, icon: Icon, tone, tint, field, units, amount, rate }) => (
+              <div key={title} className={`mb-2 rounded-2xl px-4 py-3.5 ${tint}`}>
+                <div className="mb-1 flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold"><Icon size={14} aria-hidden className={tone} /> {title}</span>
+                  {units != null && <span className={`text-lg font-bold ${tone}`}>{units} หน่วย</span>}
+                </div>
+                {units != null && (
+                  <>
+                    <p className="text-sm text-lp-ink">{field.prev || 0} → {field.curr}</p>
+                    <p className={`mt-1 text-sm ${tone}`}>{units} × ฿{rate} = <b>฿{amount?.toLocaleString('th-TH')}</b></p>
+                  </>
+                )}
+              </div>
+            ))}
+
+            {showTotal && (
+              <dl className="mt-5 space-y-2 border-t border-lp-line pt-4 text-sm">
+                {[
+                  { label: 'ค่าไฟ', icon: Zap, value: eAmount! },
+                  { label: 'ค่าน้ำ', icon: Droplet, value: wAmount! },
+                  { label: 'ค่าเช่า', icon: Home, value: rent },
+                ].map(({ label, icon: Icon, value }) => (
+                  <div key={label} className="flex items-center justify-between">
+                    <dt className="inline-flex items-center gap-1.5"><Icon size={14} aria-hidden /> {label}</dt>
+                    <dd className="font-semibold text-lp-ink">฿{value.toLocaleString('th-TH')}</dd>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between border-t border-lp-line pt-3">
+                  <dt className="font-bold text-lp-ink">รวม (ประมาณ)</dt>
+                  <dd className="text-xl font-bold text-lp-orange-strong">฿{total.toLocaleString('th-TH')}</dd>
+                </div>
+              </dl>
+            )}
+            {showTotal && <p className="mt-2 text-xs">* ยอดจริงคำนวณตอนออกบิล</p>}
+          </>
+        )}
+        <Link href="/admin/meters" className="mt-4 flex items-center gap-1.5 text-xs hover:text-lp-orange-strong">
+          <Settings2 size={12} /> แก้อัตราค่าน้ำ-ไฟ
+        </Link>
+      </aside>
     </form>
   )
 }
 
 function OcrHint() {
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FEF3C7] text-[#B45309]">
-      <Sparkles size={10} />
-      จาก OCR — ตรวจสอบก่อนบันทึก
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#fef3c7] px-2 py-0.5 text-xs font-semibold text-[#92500a]">
+      <Sparkles size={11} aria-hidden />
+      จาก OCR ตรวจสอบก่อนบันทึก
     </span>
   )
 }
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="block text-sm font-semibold text-[#18181B] mb-2">{label}</label>
-      {children}
-    </div>
-  )
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between text-sm text-[#3F3F46]">
-      <span>{label}</span>
-      <span className="font-semibold">{value}</span>
-    </div>
-  )
-}
-
-const inputClass =
-  'w-full h-[42px] px-3.5 bg-[#FFFAF7] border border-[#E4E4E7] rounded-lg text-sm text-[#18181B] ' +
-  'outline-none focus:border-[#FF6A00] focus:ring-2 focus:ring-[#FF6A00]/20 transition-all ' +
-  'placeholder:text-[#A1A1AA]'

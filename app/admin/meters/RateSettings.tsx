@@ -1,81 +1,50 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { Settings2, Check } from 'lucide-react'
-
-const inputClass =
-  'w-20 h-[34px] px-2 bg-[#FFFAF7] border border-[#E4E4E7] rounded-lg text-sm text-[#18181B] ' +
-  'outline-none focus:border-[#FF6A00] text-center transition-all'
+import { useState } from 'react'
+import { Check, Droplet, Zap } from 'lucide-react'
+import { saveRates, useRate } from '@/lib/rates'
 
 export default function RateSettings() {
-  const [eRate, setERate] = useState('')
-  const [wRate, setWRate] = useState('')
+  const storedE = useRate('electric')
+  const storedW = useRate('water')
+  // null = ยังไม่ได้แก้ ใช้ค่าที่บันทึกไว้
+  const [eDraft, setEDraft] = useState<string | null>(null)
+  const [wDraft, setWDraft] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
-
-  useEffect(() => {
-    setERate(localStorage.getItem('maliving_electric_rate') ?? '8')
-    setWRate(localStorage.getItem('maliving_water_rate') ?? '18')
-  }, [])
+  const eRate = eDraft ?? storedE
+  const wRate = wDraft ?? storedW
 
   function handleSave() {
-    localStorage.setItem('maliving_electric_rate', eRate)
-    localStorage.setItem('maliving_water_rate', wRate)
+    saveRates(eRate, wRate)
+    setEDraft(null)
+    setWDraft(null)
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
 
+  const fields = [
+    { label: 'ค่าไฟ', icon: Zap, value: eRate, set: setEDraft, tone: 'text-lp-orange-strong' },
+    { label: 'ค่าน้ำ', icon: Droplet, value: wRate, set: setWDraft, tone: 'text-[#31508f]' },
+  ]
+
   return (
-    <div className="bg-white rounded-2xl border border-[#E4E4E7] px-5 py-4 shadow-[0_0_15px_rgba(144,77,0,0.06)] mb-6 flex items-center justify-between flex-wrap gap-4">
-      <div className="flex items-center gap-2">
-        <Settings2 size={14} className="text-[#71717A]" />
-        <span className="text-sm font-bold text-[#18181B]">อัตราค่าสาธารณูปโภค</span>
-        <span className="text-xs text-[#A1A1AA]">· ตั้งค่าทีเดียวใช้ทุกห้อง</span>
-      </div>
-
-      <div className="flex items-center gap-4 flex-wrap">
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-[#71717A] whitespace-nowrap">⚡ ค่าไฟ</span>
-          <input
-            type="number"
-            value={eRate}
-            onChange={e => setERate(e.target.value)}
-            min={0}
-            step={0.5}
-            placeholder="8"
-            className={inputClass}
-          />
-          <span className="text-xs text-[#71717A]">฿/หน่วย</span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-[#71717A] whitespace-nowrap">💧 ค่าน้ำ</span>
-          <input
-            type="number"
-            value={wRate}
-            onChange={e => setWRate(e.target.value)}
-            min={0}
-            step={0.5}
-            placeholder="18"
-            className={inputClass}
-          />
-          <span className="text-xs text-[#71717A]">฿/หน่วย</span>
-        </div>
-
-        <button
-          onClick={handleSave}
-          className={`flex items-center gap-1.5 h-[34px] px-4 text-xs font-semibold rounded-lg transition-colors ${
-            saved
-              ? 'bg-[#f0fdf4] border border-[#86efac] text-[#16a34a]'
-              : 'bg-[#FF6A00] hover:bg-[#C2410C] text-white'
-          }`}
-        >
-          {saved ? (
-            <><Check size={13} /> บันทึกแล้ว</>
-          ) : (
-            'บันทึกอัตรา'
-          )}
-        </button>
-      </div>
+    <div className="flex flex-wrap items-center gap-2">
+      {fields.map(({ label, icon: Icon, value, set, tone }) => (
+        <label key={label} className="flex h-11 items-center gap-1.5 rounded-full border border-lp-line bg-white px-4 text-sm focus-within:border-lp-orange">
+          <Icon size={15} aria-hidden className={tone} />
+          {label}
+          <input type="number" min={0} step={0.5} value={value} onChange={e => set(e.target.value)} className="w-12 bg-transparent text-center text-base font-bold text-lp-ink outline-none" />
+          ฿/หน่วย
+        </label>
+      ))}
+      <button
+        onClick={handleSave}
+        className={`flex h-11 cursor-pointer items-center gap-1.5 rounded-full px-5 text-sm font-semibold transition-colors ${
+          saved ? 'bg-[#dcefe3] text-[#1f6b47]' : 'border border-lp-line bg-white text-lp-ink hover:border-lp-orange hover:bg-lp-peach/40'
+        }`}
+      >
+        {saved ? <><Check size={15} /> บันทึกแล้ว</> : 'บันทึกอัตรา'}
+      </button>
     </div>
   )
 }
