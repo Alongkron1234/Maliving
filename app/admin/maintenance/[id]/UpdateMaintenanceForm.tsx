@@ -3,14 +3,10 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { Check } from 'lucide-react'
+import { actionsClass, errorClass, panelClass, submitClass } from '@/components/admin/FormParts'
+import { PRIORITY, PRIORITY_ORDER, STATUS, STATUS_ORDER } from '@/lib/maintenance'
 import type { MaintenanceStatus, MaintenancePriority } from '@/lib/types/database'
-
-const STATUSES: MaintenanceStatus[] = ['open', 'in_progress', 'resolved', 'closed']
-const PRIORITIES: MaintenancePriority[] = ['low', 'medium', 'high']
-
-const inputClass =
-  'w-full h-[42px] px-3.5 bg-[#FFFAF7] border border-[#E4E4E7] rounded-lg text-sm text-[#18181B] ' +
-  'outline-none focus:border-[#FF6A00] focus:ring-2 focus:ring-[#FF6A00]/20 transition-all capitalize'
 
 export default function UpdateMaintenanceForm({
   requestId,
@@ -52,43 +48,59 @@ export default function UpdateMaintenanceForm({
     router.refresh()
   }
 
+  const step = STATUS_ORDER.indexOf(status)
+
   return (
-    <div className="bg-white rounded-2xl border border-[#E4E4E7] p-7 shadow-[0_0_15px_rgba(144,77,0,0.06)]">
-      <h2 className="text-base font-bold text-[#18181B] mb-1">Update Status</h2>
-      <p className="text-sm text-[#71717A] mb-6">Track progress on this request.</p>
+    <section className={panelClass}>
+      <h2 className="mb-4 font-bold text-lp-ink">ความคืบหน้า</h2>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5 mb-6">
-        <div>
-          <label className="block text-sm font-semibold text-[#18181B] mb-2">Status</label>
-          <select value={status} onChange={e => setStatus(e.target.value as MaintenanceStatus)} className={inputClass}>
-            {STATUSES.map(s => (
-              <option key={s} value={s} className="capitalize">{s.replace('_', ' ')}</option>
-            ))}
-          </select>
+      <ol aria-label="สถานะงาน" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {STATUS_ORDER.map((s, i) => (
+          <li key={s}>
+            <button
+              type="button"
+              aria-pressed={status === s}
+              onClick={() => setStatus(s)}
+              className={`flex w-full cursor-pointer flex-col items-center gap-2 rounded-2xl border p-3 text-sm font-semibold transition-colors ${
+                status === s ? `border-current ${STATUS[s].badge}` : 'border-lp-line bg-white text-lp-body hover:border-lp-orange'
+              }`}
+            >
+              <span aria-hidden className={`grid size-8 place-items-center rounded-full text-white ${i <= step ? STATUS[s].dot : 'bg-[#cdd5e1]'}`}>
+                {i < step ? <Check size={16} /> : i + 1}
+              </span>
+              {STATUS[s].label}
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold text-lp-ink">ความเร่งด่วน</legend>
+        <div className="flex gap-2">
+          {PRIORITY_ORDER.map(p => (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={priority === p}
+              onClick={() => setPriority(p)}
+              className={`min-h-11 flex-1 cursor-pointer rounded-2xl border text-sm font-semibold transition-colors ${
+                priority === p ? `border-current ${PRIORITY[p].badge}` : 'border-lp-line bg-white text-lp-body hover:border-lp-orange'
+              }`}
+            >
+              {PRIORITY[p].label}
+            </button>
+          ))}
         </div>
-        <div>
-          <label className="block text-sm font-semibold text-[#18181B] mb-2">Priority</label>
-          <select value={priority} onChange={e => setPriority(e.target.value as MaintenancePriority)} className={inputClass}>
-            {PRIORITIES.map(p => (
-              <option key={p} value={p}>{p}</option>
-            ))}
-          </select>
-        </div>
+      </fieldset>
+
+      {error && <p role="alert" className={errorClass}>{error}</p>}
+
+      <div className={actionsClass}>
+        {saved && <p role="status" className="mr-auto self-center text-sm font-semibold text-[#1f6b47]">บันทึกแล้ว</p>}
+        <button type="button" onClick={handleSave} disabled={loading || !dirty} className={submitClass}>
+          {loading ? 'กำลังบันทึก…' : 'บันทึกการเปลี่ยนแปลง'}
+        </button>
       </div>
-
-      {error && (
-        <p className="text-sm text-[#DC2626] bg-[#FEE2E2] px-4 py-2.5 rounded-lg mb-6">{error}</p>
-      )}
-
-      <button
-        onClick={handleSave}
-        disabled={loading || !dirty}
-        className={`px-6 py-2.5 text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
-          saved ? 'bg-[#f0fdf4] border border-[#86efac] text-[#16a34a]' : 'bg-[#FF6A00] hover:bg-[#C2410C] text-white'
-        }`}
-      >
-        {loading ? 'Saving…' : saved ? 'บันทึกแล้ว' : 'Save Changes'}
-      </button>
-    </div>
+    </section>
   )
 }

@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Check, X, ImageOff } from 'lucide-react'
+import { THAI_MONTHS } from '@/lib/months'
 
-type PendingSlip = {
+export type PendingSlip = {
   id: string
   amount: number
   created_at: string
@@ -18,7 +19,6 @@ type PendingSlip = {
   billing_year: number
 }
 
-const monthNames = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.']
 
 export default function PendingSlipsList({ slips }: { slips: PendingSlip[] }) {
   return (
@@ -60,29 +60,29 @@ function SlipCard({ slip }: { slip: PendingSlip }) {
   const createdAt = new Date(slip.created_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })
 
   return (
-    <div className="bg-white rounded-2xl border border-black/5 shadow-[0_1px_2px_rgba(36,25,18,0.04),0_8px_24px_rgba(36,25,18,0.04)] overflow-hidden flex flex-col">
+    <div className="bg-white rounded-2xl border border-lp-line shadow-lp overflow-hidden flex flex-col">
       {slip.slip_signed_url ? (
         // eslint-disable-next-line @next/next/no-img-element -- signed URL, next/image can't optimize an expiring remote URL well
-        <img src={slip.slip_signed_url} alt="สลิปการโอนเงิน" className="w-full h-48 object-cover bg-[#F4F4F5]" />
+        <img src={slip.slip_signed_url} alt="สลิปการโอนเงิน" className="w-full h-48 object-cover bg-lp-bg" />
       ) : (
-        <div className="w-full h-48 flex items-center justify-center bg-[#F4F4F5] text-[#A1A1AA]">
+        <div className="w-full h-48 flex items-center justify-center bg-lp-bg text-lp-body">
           <ImageOff size={28} />
         </div>
       )}
 
       <div className="p-4 flex flex-col gap-3 flex-1">
         <div>
-          <Link href={`/admin/bills/${slip.bill_id}`} className="text-sm font-bold text-[#18181B] hover:text-[#C2410C] transition-colors">
+          <Link href={`/admin/bills/${slip.bill_id}`} className="text-sm font-bold text-lp-ink hover:text-lp-orange-strong transition-colors">
             {slip.tenant_name} · ห้อง {slip.room_number}
           </Link>
-          <p className="text-xs text-[#71717A] mt-0.5">
-            {monthNames[slip.billing_month - 1]} {slip.billing_year} · ส่งเมื่อ {createdAt}
+          <p className="text-xs text-lp-body mt-0.5">
+            {THAI_MONTHS[slip.billing_month - 1]} {slip.billing_year + 543} · ส่งเมื่อ {createdAt}
           </p>
         </div>
 
-        <p className="text-lg font-bold text-[#FF6A00]">฿{slip.amount.toLocaleString('th-TH')}</p>
+        <p className="text-lg font-bold text-lp-orange-strong">฿{slip.amount.toLocaleString('th-TH')}</p>
 
-        {error && <p className="text-xs text-[#DC2626] bg-[#fee2e2] px-2.5 py-1.5 rounded-lg">{error}</p>}
+        {error && <p className="text-xs text-[#b02222] bg-[#fdecec] px-2.5 py-1.5 rounded-lg">{error}</p>}
 
         {rejecting ? (
           <div className="flex flex-col gap-2 mt-auto">
@@ -91,19 +91,19 @@ function SlipCard({ slip }: { slip: PendingSlip }) {
               value={note}
               onChange={e => setNote(e.target.value)}
               placeholder="เหตุผลที่ปฏิเสธ (ถ้ามี)"
-              className="w-full px-3 py-2 text-xs border border-[#E4E4E7] rounded-lg outline-none focus:border-[#FF6A00]"
+              className="w-full px-3 py-2 text-sm border border-lp-line rounded-lg outline-none focus:border-lp-orange"
             />
             <div className="flex gap-2">
               <button
                 onClick={() => setRejecting(false)}
-                className="flex-1 py-2 rounded-lg border border-[#E4E4E7] text-xs font-semibold text-[#3F3F46] hover:border-[#C2410C] hover:text-[#C2410C] transition-colors"
+                className="flex-1 min-h-10 rounded-full border border-lp-line text-xs font-semibold text-lp-ink hover:border-lp-orange hover:text-lp-orange-strong transition-colors"
               >
                 ยกเลิก
               </button>
               <button
                 onClick={() => review('reject')}
                 disabled={loading !== null}
-                className="flex-1 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors disabled:opacity-60"
+                className="flex-1 min-h-10 rounded-full bg-[#b02222] hover:bg-[#8f1b1b] text-white text-xs font-semibold transition-colors disabled:opacity-60"
               >
                 {loading === 'reject' ? 'กำลังบันทึก…' : 'ยืนยันปฏิเสธ'}
               </button>
@@ -114,7 +114,7 @@ function SlipCard({ slip }: { slip: PendingSlip }) {
             <button
               onClick={() => setRejecting(true)}
               disabled={loading !== null}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-[#fecaca] text-xs font-semibold text-[#DC2626] hover:bg-[#fee2e2] transition-colors disabled:opacity-60"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-10 rounded-full border border-[#f0a8a8] text-xs font-semibold text-[#b02222] hover:bg-[#fdecec] transition-colors disabled:opacity-60"
             >
               <X size={13} />
               ปฏิเสธ
@@ -122,7 +122,7 @@ function SlipCard({ slip }: { slip: PendingSlip }) {
             <button
               onClick={() => review('approve')}
               disabled={loading !== null}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#1e7e46] hover:bg-[#166534] text-white text-xs font-semibold transition-colors disabled:opacity-60"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-10 rounded-full bg-[#1f6b47] hover:bg-[#185539] text-white text-xs font-semibold transition-colors disabled:opacity-60"
             >
               <Check size={13} />
               {loading === 'approve' ? 'กำลังยืนยัน…' : 'ยืนยันชำระ'}

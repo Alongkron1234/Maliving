@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { Page, PageHeader } from '@/components/admin/PageParts'
 import MaintenanceNewForm from './MaintenanceNewForm'
 
 type RoomOption = { id: string; room_number: string; floor: number | null }
@@ -20,23 +19,9 @@ export default async function NewMaintenanceRequestPage({
   const rooms: RoomOption[] = (rawRooms as unknown as RoomOption[]) ?? []
 
   return (
-    <div className="p-8">
-      <Link
-        href="/admin/maintenance"
-        className="inline-flex items-center gap-1.5 text-sm text-[#71717A] hover:text-[#3F3F46] transition-colors mb-4"
-      >
-        <ArrowLeft size={15} />
-        Back to Maintenance
-      </Link>
-
-      <div className="mb-7">
-        <h1 className="text-2xl font-bold text-[#18181B]">New Maintenance Request</h1>
-        <p className="text-sm text-[#71717A] mt-1">Log a repair request for a room.</p>
-      </div>
-
-      <div className="max-w-2xl">
-        <MaintenanceNewForm rooms={rooms} initialRoomId={roomParam} />
-      </div>
-    </div>
+    <Page width="max-w-3xl">
+      <PageHeader title="แจ้งซ่อมใหม่" subtitle="บันทึกปัญหาของห้องพัก" back={{ href: '/admin/maintenance', label: 'กลับไปหน้าแจ้งซ่อม' }} />
+      <MaintenanceNewForm rooms={rooms} initialRoomId={roomParam} />
+    </Page>
   )
 }

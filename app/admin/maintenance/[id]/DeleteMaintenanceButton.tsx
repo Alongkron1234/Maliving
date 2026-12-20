@@ -15,7 +15,12 @@ export default function DeleteMaintenanceButton({ requestId }: { requestId: stri
     setLoading(true)
     const supabase = createClient()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any).from('maintenance_requests').delete().eq('id', requestId)
+    const { error } = await (supabase as any).from('maintenance_requests').delete().eq('id', requestId)
+    if (error) {
+      window.alert(`ลบไม่สำเร็จ: ${error.message}`)
+      setLoading(false)
+      return
+    }
 
     router.push('/admin/maintenance')
     router.refresh()
@@ -25,10 +30,10 @@ export default function DeleteMaintenanceButton({ requestId }: { requestId: stri
     <button
       onClick={handleDelete}
       disabled={loading}
-      className="inline-flex items-center gap-2 border border-[#FEE2E2] text-[#B91C1C] text-sm font-semibold px-4 py-2.5 rounded-lg hover:bg-[#FEE2E2] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-[#f0a8a8] bg-white px-5 text-sm font-semibold text-[#b02222] transition-colors hover:bg-[#fdecec] disabled:cursor-not-allowed disabled:opacity-50"
     >
       <Trash2 size={15} />
-      {loading ? 'Deleting…' : 'Delete'}
+      {loading ? 'กำลังลบ…' : 'ลบรายการ'}
     </button>
   )
 }
