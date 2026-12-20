@@ -214,6 +214,19 @@ html:has(.lp-root dialog[open]) {
   }
 }
 
+/* หน้า landing: ของใน section ค่อยๆ โผล่ตามลำดับตอนเลื่อนถึง (Reveal ใส่ class in-view) */
+@media (prefers-reduced-motion: no-preference) {
+  .in-view .lp-stagger > * { animation: lp-pop-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .in-view .lp-stagger > :nth-child(2) { animation-delay: 0.14s; }
+  .in-view .lp-stagger > :nth-child(3) { animation-delay: 0.28s; }
+  .in-view .lp-stagger > :nth-child(4) { animation-delay: 0.42s; }
+  .in-view .lp-pin { animation: lp-pin-drop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; animation-delay: calc(0.3s + var(--i) * 0.25s); }
+  .in-view .lp-badge { transform-box: fill-box; transform-origin: center; animation: lp-badge-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; animation-delay: calc(0.45s + var(--i) * 0.12s); }
+}
+@keyframes lp-pop-in { from { opacity: 0; translate: 0 36px; scale: 0.94; } }
+@keyframes lp-pin-drop { from { opacity: 0; translate: 0 -140px; } }
+@keyframes lp-badge-pop { from { scale: 0; } }
+
 /* มาสคอตหุ่นยนต์หน้า login — กะพริบตาเฉพาะเมื่อผู้ใช้ไม่ได้ขอลดการเคลื่อนไหว */
 @media (prefers-reduced-motion: no-preference) {
   .lp-bot-blink { transform-origin: 100px 80px; animation: lp-bot-blink 4s infinite; }

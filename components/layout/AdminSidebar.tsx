@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -15,12 +16,12 @@ import {
   Megaphone,
   Bot,
   HelpCircle,
-  House,
   LogOut,
   Menu,
   X,
 } from 'lucide-react'
 import { notoSansThai } from '@/components/landing/font'
+import logoWord from '@/public/images/logo-word.webp'
 
 const navItems = [
   { href: '/admin', label: 'แดชบอร์ด', icon: LayoutDashboard, exact: true },
@@ -66,7 +67,7 @@ export default function AdminSidebar() {
         >
           <Menu size={20} />
         </button>
-        <p className="text-lg font-bold text-lp-orange-strong">Maliving</p>
+        <Image src={logoWord} alt="Maliving Dormitory" className="h-8 w-auto" />
         <div className="w-9" />
       </header>
 
@@ -89,13 +90,12 @@ export default function AdminSidebar() {
       >
         {/* Logo */}
         <div className="h-16 px-5 flex items-center gap-3 border-b border-lp-line shrink-0">
-          <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-lp-orange-strong text-white">
-            <House size={18} aria-hidden />
-          </div>
-          <div className={`min-w-0 ${labelClass}`}>
-            <p className="text-lg font-bold leading-tight text-lp-orange-strong">Maliving</p>
-            <p className="text-xs text-lp-body">ระบบจัดการหอพัก</p>
-          </div>
+          {/* รูปเดียวตลอด: ตอนแถบหุบบนจอใหญ่ตัดให้เห็นแค่ตัว M แล้วค่อยๆ เปิดออกพร้อมความกว้างแถบ */}
+          <Image
+            src={logoWord}
+            alt="Maliving Dormitory"
+            className="h-10 w-auto max-w-none shrink-0 lg:translate-y-1.5 lg:[clip-path:inset(0_77.9%_28%_0)] lg:transition-[clip-path,translate] lg:duration-300 lg:ease-in-out lg:group-hover/sidebar:translate-y-0 lg:group-hover/sidebar:[clip-path:inset(0_0_0_0)]"
+          />
           <button
             onClick={() => setIsOpen(false)}
             className="lg:hidden ml-auto p-1 text-lp-body hover:text-lp-ink"

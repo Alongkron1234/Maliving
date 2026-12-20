@@ -1,9 +1,7 @@
 import { BedDouble, Receipt, Wrench } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
-import heroImage from '@/public/images/maliving-hero.webp'
 import { baht, maliving } from '@/lib/maliving-config'
-import HeroHotspot from './HeroHotspot'
+import HeroBuilding from './HeroBuilding'
 import Parallax from './Parallax'
 import Reveal from './Reveal'
 
@@ -56,20 +54,8 @@ export default function Hero() {
           <div aria-hidden className="lp-drift absolute -right-10 -top-10 size-56 rounded-full bg-lp-peach [--depth-scroll:80px] [--depth-x:18px] [--depth-y:14px]" />
           <div aria-hidden className="lp-drift absolute -bottom-12 -left-10 size-40 rounded-full bg-lp-peach [--depth-scroll:-60px] [--depth-x:-14px] [--depth-y:-10px]" />
           <div className="lp-drift relative [--depth-scroll:24px] [--depth-x:6px] [--depth-y:4px]">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-lp-line bg-white shadow-lp sm:aspect-[16/10]">
-              <Image
-                src={heroImage}
-                alt="ภาพวาดอาคารหอพักมาลี ลิฟวิ่ง 2 ชั้นสีส้ม มีต้นไม้ด้านหน้า"
-                fill
-                preload
-                fetchPriority="high"
-                placeholder="blur"
-                sizes="(min-width: 1024px) 600px, 100vw"
-                className="object-cover"
-              />
-              <HeroHotspot />
-            </div>
-            <p className="relative z-10 mx-auto -mt-4 w-fit rounded-full border border-lp-line bg-white px-4 py-2 text-center text-xs font-bold text-lp-ink shadow-lp">
+            <HeroBuilding />
+            <p className="relative z-10 mx-auto mt-1 w-fit rounded-full border border-lp-line bg-white px-4 py-2 text-center text-xs font-bold text-lp-ink shadow-lp">
               {maliving.roomCount} ห้องพัก • {maliving.floorCount} ชั้น • พร้อม Line OA
             </p>
           </div>
@@ -77,7 +63,7 @@ export default function Hero() {
       </Parallax>
 
       <Reveal className="relative mx-auto mt-12 max-w-6xl">
-        <ul className="grid gap-4 md:grid-cols-3">
+        <ul className="lp-stagger grid gap-4 md:grid-cols-3">
           {features.map((f) => (
             <li key={f.title} className="rounded-2xl border border-lp-line bg-white p-6 shadow-lp">
               <span className="grid size-11 place-items-center rounded-xl bg-lp-peach text-lp-orange-strong">

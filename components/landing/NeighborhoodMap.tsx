@@ -7,13 +7,15 @@ const places = [
 
 const roadLabel = 'fill-lp-body text-[40px] font-medium md:text-[26px]'
 
-function Pin({ x, y, width, text, fill }: { x: number; y: number; width: number; text: string; fill: string }) {
+function Pin({ x, y, width, text, fill, order }: { x: number; y: number; width: number; text: string; fill: string; order: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
+      <g className="lp-pin" style={{ '--i': order } as React.CSSProperties}>
       <g className="scale-[1.35] md:scale-[0.75]">
       <path d="M0 0 L-18 -26 H18 Z" className={fill} />
       <rect x={-width / 2} y={-100} width={width} height={76} rx={38} className={fill} />
       <text y={-47} textAnchor="middle" className="fill-white text-[42px] font-bold">{text}</text>
+      </g>
       </g>
     </g>
   )
@@ -69,9 +71,9 @@ export default function NeighborhoodMap() {
         <rect x="350" y="658" width="200" height="115" rx="18" transform="rotate(-18 450 715)" className="fill-[#dcefe3] stroke-[#2f7d5b]" strokeWidth="6" />
         <rect x="1215" y="625" width="200" height="115" rx="18" transform="rotate(-18 1315 682)" className="fill-[#e3e9f8] stroke-[#3b5ba9]" strokeWidth="6" />
 
-        <Pin x={618} y={325} width={410} text="หอพัก Maliving" fill="fill-lp-orange-strong" />
-        <Pin x={450} y={693} width={180} text="ตลาด" fill="fill-[#2f7d5b]" />
-        <Pin x={1310} y={660} width={260} text="7-Eleven" fill="fill-[#3b5ba9]" />
+        <Pin x={618} y={325} width={410} order={0} text="หอพัก Maliving" fill="fill-lp-orange-strong" />
+        <Pin x={450} y={693} width={180} order={1} text="ตลาด" fill="fill-[#2f7d5b]" />
+        <Pin x={1310} y={660} width={260} order={2} text="7-Eleven" fill="fill-[#3b5ba9]" />
       </svg>
       <figcaption className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-3 text-sm">
         {places.map((p) => (
