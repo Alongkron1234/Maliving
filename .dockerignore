@@ -1,0 +1,14 @@
+# ห้าม secret เข้า image
+.env*
+*.pem
+
+node_modules
+.next
+.git
+.vercel
+.claude
+.DS_Store
+*.log
+*.tsbuildinfo
+Dockerfile
+.dockerignore
