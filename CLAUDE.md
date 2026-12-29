@@ -13,7 +13,7 @@
 - **Database**: Supabase (PostgreSQL)
 - **Auth**: Supabase Auth
 - **Storage**: Supabase Storage — ใช้จริงแค่ bucket `meter-images` (รูปมิเตอร์สำหรับ OCR) ไม่มี upload สลิปหรือรูปแจ้งซ่อม (ตัดออกจากแผนเดิม)
-- **OCR**: Groq Vision API (Llama 4 Scout)
+- **OCR**: Groq Vision API (Qwen 3.8 27B)
 - **Line Bot**: Line Messaging API (Webhook ผ่าน Next.js API route)
 - **Deploy**: Vercel
 
@@ -56,7 +56,7 @@ Role เก็บใน `profiles.role` (+ `app_metadata.role` ฝั่ง auth
 
 1. Admin upload รูปกระดาษจดมิเตอร์ → Supabase Storage
 2. บันทึกลง `ocr_batches` (status = `'pending'`, เก็บ `reading_month`/`reading_year` ของรอบนั้นด้วย)
-3. ส่งรูปให้ Groq Vision API (model `meta-llama/llama-4-scout-17b-16e-instruct`)
+3. ส่งรูปให้ Groq Vision API (model `qwen/qwen3.8-27b`)
 4. Groq return JSON:
 ```json
 {
@@ -88,7 +88,7 @@ Role เก็บใน `profiles.role` (+ `app_metadata.role` ฝั่ง auth
 
 หน้าแชท AI สำหรับ admin คุยเป็นภาษาไทยธรรมชาติ แล้วให้ agent เรียกใช้ backend function ที่มีอยู่แล้วของระบบแทนการกดปุ่มเอง (ไม่ใช่ browser automation)
 
-- **สมอง**: Groq (`llama-3.3-70b-versatile` — คนละ model กับ OCR vision ที่ใช้ `llama-4-scout`)
+- **สมอง**: Groq (`llama-3.3-70b-versatile` — คนละ model กับ OCR vision ที่ใช้ `qwen3.8-27b`)
 - **Tool registry**: `lib/agent/tools.ts` — schema ของทุก tool + `mode: 'read' | 'write'`
 - **Executors**: `lib/agent/executors/*.ts` แยกตาม domain (rooms, tenants, meters, bills, payments, maintenance, announcements, dashboard) — tool ที่มี API route อยู่แล้วจะเรียกผ่าน internal `fetch()` ไปที่ route เดิม (ไม่เขียน logic ซ้ำ), ส่วน tool ที่เดิมมีแค่ direct-Supabase CRUD ในฟอร์ม (rooms/tenant profile/maintenance/announcements) executor จะใช้ `createClient()` (RLS ปกติ) เหมือนที่ฟอร์มเดิมทำ
 - **Agent loop**: `lib/agent/loop.ts` — เรียก Groq วนอัตโนมัติ, execute tool ที่เป็น `read` ทันทีแล้ววนต่อ, พอเจอ tool ที่เป็น `write` จะ**หยุดทั้ง batch รอ user confirm ก่อนเสมอ** (กฎตายตัว ไม่ใช่แค่ prompt บอก AI ให้ระวัง)

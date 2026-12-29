@@ -4,6 +4,18 @@ Maliving is a web app for running a small apartment building day to day — room
 
 It's a real, working system — deployed on Vercel and used for actual monthly billing, not a demo.
 
+**Live demo**
+- Vercel (production): https://maliving.vercel.app
+- Google Cloud Run: https://maliving-990312595548.asia-southeast1.run.app
+
+The public pages are open to anyone. The admin and tenant areas need an account created by the admin.
+
+## Screenshots
+
+| Landing page | Login |
+|---|---|
+| ![Landing page with a 3D model of the building](docs/images/landing.jpg) | ![Login page](docs/images/login.jpg) |
+
 ## What it does
 
 **For the admin**
@@ -57,11 +69,11 @@ Instead of clicking through the UI, an admin can just describe what they want in
 
 - **Framework**: Next.js 15 (App Router), Tailwind CSS 4
 - **Database, auth, file storage**: Supabase (Postgres, with row-level security on every table)
-- **Meter OCR**: Groq Vision (`meta-llama/llama-4-scout-17b-16e-instruct`)
+- **Meter OCR**: Groq Vision (`qwen/qwen3.8-27b`)
 - **AI assistant**: Groq (`openai/gpt-oss-120b`), function calling
 - **Messaging**: LINE Messaging API
 - **QR payments**: `promptpay-qr` + `qrcode`, generated server-side
-- **Hosting**: Vercel, auto-deployed from `main`
+- **Hosting**: Vercel, plus a containerised deployment on Google Cloud Run — both updated from `main`
 
 ## Running it locally
 
@@ -108,7 +120,7 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 ```
 app/
-  (admin)/          public landing page
+  (marketing)/      public landing page
   (auth)/login/     login page
   admin/            everything the admin sees — rooms, tenants, meters, bills,
                      payments, repairs, announcements, AI assistant
@@ -129,6 +141,46 @@ supabase/           schema, migrations, seed script
 
 There's no self sign-up. An admin creates every tenant account by hand, since each one has to be tied to a real room. Roles live on `app_metadata.role` in Supabase Auth and are enforced by RLS everywhere, not just in the UI.
 
-## Deploying
+## Deployment
 
-Pushing to `main` triggers an automatic deploy on Vercel. Remember to set the same environment variables there too, PromptPay ID included, or QR codes just won't show up on the live site.
+Pushing to `main` deploys to two places. Vercel is the primary host (the LINE webhook points there). The same app also runs as a Docker container on Google Cloud Run. Both use the same Supabase project.
+
+```mermaid
+flowchart LR
+  dev[git push] --> gh[GitHub]
+  gh -->|main| vercel[Vercel]
+  gh --> ci[GitHub Actions<br/>lint + build]
+  ci -->|main only| image[Docker build]
+  image --> ar[Artifact Registry]
+  ar --> run[Cloud Run]
+  sm[Secret Manager] -->|secrets at runtime| run
+  run --> db[(Supabase)]
+  vercel --> db
+  mon[Cloud Monitoring<br/>uptime check] -->|checks /login| run
+  mon -->|on failure| mail[Email alert]
+```
+
+### Google Cloud setup
+
+| Concern | How it's handled |
+|---|---|
+| Container | Multi-stage [`Dockerfile`](Dockerfile) using Next.js standalone output, running as a non-root user |
+| Secrets | Secret Manager, read at runtime by a dedicated service account that is granted each secret individually. No secrets are baked into the image |
+| CI/CD | [GitHub Actions](.github/workflows/deploy.yml): lint and build on pushes to `main`, `staging` and `feature/**` and on pull requests; deploy from `main` |
+| Deploy credentials | Workload Identity Federation, limited to this repository's `main` branch. No long-lived service account key |
+| Monitoring | Uptime check every 5 minutes with an email alert |
+| Cost control | Scales to zero, at most 2 instances, plus a budget alert and a Cloud Run spend cap |
+
+The one-off setup is scripted: [`setup-secrets.sh`](scripts/setup-secrets.sh), [`setup-cicd.sh`](scripts/setup-cicd.sh) and [`setup-monitoring.sh`](scripts/setup-monitoring.sh). The project ID and URL in them are specific to this deployment. Creating the Artifact Registry repository and the first Cloud Run deploy were done by hand with `gcloud`.
+
+To build and run the container locally:
+
+```bash
+set -a; . ./.env.local; set +a
+docker build --build-arg NEXT_PUBLIC_SUPABASE_URL --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY -t maliving .
+docker run --rm --env-file .env.local -p 8080:8080 maliving
+```
+
+### Vercel
+
+Set the same environment variables in Vercel, PromptPay ID included, or QR codes won't show up on the live site.
