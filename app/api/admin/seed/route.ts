@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- type ของตาราง resolve เป็น never จึงต้อง cast (แบบเดียวกับฟอร์มอื่นในโปรเจกต์) */
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/supabase/requireAdmin'

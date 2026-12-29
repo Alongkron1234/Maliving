@@ -10,7 +10,8 @@ import heroImage from '@/public/images/maliving-hero.webp'
 
 const title = 'Maliving หอพักมาลี ลิฟวิ่ง'
 const description = 'หอพัก 2 ชั้น 8 ห้อง ชั้น 1 ราคา ฿1,500 ชั้น 2 ราคา ฿1,400 เช็คบิลผ่าน Line OA และแจ้งซ่อมออนไลน์'
-const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
+// SITE_HOST ใช้ตอน deploy ที่อื่น (เช่น Cloud Run), บน Vercel ใช้ค่าที่ระบบใส่ให้
+const host = process.env.SITE_HOST || process.env.VERCEL_PROJECT_PRODUCTION_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(host ? `https://${host}` : 'http://localhost:3000'),
